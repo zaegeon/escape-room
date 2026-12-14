@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>esc-room-zaegeon · 방탈출 통계 & 리뷰 아카이브</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+    html, body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-text-size-adjust: 100%;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .fa-solid, .fa-regular, .fa-brands { display: inline-block; line-height: 1; vertical-align: -0.125em; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+  </style>
+</head>
+<body class="min-h-dvh flex flex-col">
+
+  <!-- 상단 헤더 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shrink-0">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold shadow-sm shrink-0">
+          <i class="fa-solid fa-key text-sm"></i>
+        </span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="font-bold text-base sm:text-lg tracking-tight text-slate-900 truncate">방탈출 통계 & 리뷰 로그</h1>
+            <span id="siteSlugBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">esc-room-zaegeon</span>
+          </div>
+          <p class="text-[11px] text-slate-400 truncate">일반 방문자 열람 전용 · 관리자 전용 DB 편집 및 포스터/엑셀 관리</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div id="dbStatusBadge" class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+          <span id="dbStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="dbStatusText">DB 연결 확인 중</span>
+        </div>
+
+        <span id="adminRoleBadge" class="hidden items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <i class="fa-solid fa-shield-halved text-[11px]"></i>
+          <span>관리자 모드</span>
+        </span>
+
+        <button type="button" onclick="openAdminAuthOrLogout()" id="adminAuthBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition whitespace-nowrap">
+          <i class="fa-solid fa-lock text-xs"></i>
+          <span id="adminAuthBtnLabel">관리자 로그인</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 컨테이너 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-6">
+
+    <!-- 관리자 전용 툴바 (로그인 시 노출) -->
+    <section id="adminToolbar" class="hidden bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">ADMIN</span>
+            <h2 class="font-bold text-sm sm:text-base">관리자 데이터 관리 (Supabase SQL DB & 포스터 Storage)</h2>
+          </div>
+          <p class="text-xs text-slate-300 mt-1">
+            관리자 계정(<span id="adminEmailDisplay" class="font-semibold text-white"></span>)으로 로그인되었습니다. 기록 추가/수정/삭제, 포스터 파일 업로드, 엑셀 일괄 업로드를 사용할 수 있습니다.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="openEntryModal()" class="bg-blue-600 hover:bg-blue-500 text-white px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-plus"></i>새 기록 추가
+          </button>
+
+          <label class="bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition">
+            <i class="fa-solid fa-file-excel"></i>
+            <span>엑셀 업로드 (.xlsx/.csv)</span>
+            <input type="file" id="excelUploadInput" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event)" class="hidden" />
+          </label>
+
+          <button type="button" onclick="downloadExcelTemplate()" class="bg-white/10 hover:bg-white/20 text-white border border-white/15 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-download"></i><span>엑셀 양식 다운로드</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="uploadProgressBanner" class="hidden bg-white/10 border border-white/15 rounded-xl px-3.5 py-2 text-xs text-slate-100 flex items-center justify-between gap-2">
+        <span id="uploadProgressText">처리 중...</span>
+        <button type="button" onclick="document.getElementById('uploadProgressBanner').classList.add('hidden')" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </section>
+
+    <!-- 통계 요약 카드 (6개) -->
+    <section id="statsSummaryGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></section>
+
+    <!-- 상세 통계 분포 패널 (지역 / 장르 / 매장 TOP) -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+        <h3 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+          <i class="fa-solid fa-map-location-dot text-blue-600"></i>지역별 플레이 분포
+        </h3>
+        <div id="regionStatsList" class="space-y-2 text-xs"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+        <h3 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+          <i class="fa-solid fa-masks-theater text-purple-600"></i>장르별 플레이 분포
+        </h3>
+        <div id="genreStatsList" class="space-y-2 text-xs"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+        <h3 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+          <i class="fa-solid fa-store text-emerald-600"></i>방문 매장 TOP 5
+        </h3>
+        <div id="storeStatsList" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- 검색 · 필터 · 뷰 전환 바 -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex-1 relative min-w-0">
+          <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input type="text" id="searchKeyword" oninput="applyFiltersAndRender()" placeholder="테마명, 매장명, 지역, 장르, 한줄평 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-blue-500" />
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <select id="filterRegion" onchange="applyFiltersAndRender()" class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50">
+            <option value="">전체 지역</option>
+          </select>
+
+          <select id="filterGenre" onchange="applyFiltersAndRender()" class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50">
+            <option value="">전체 장르</option>
+          </select>
+
+          <select id="sortOrder" onchange="applyFiltersAndRender()" class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50">
+            <option value="date_desc">최신 플레이순</option>
+            <option value="no_desc">No. 내림차순</option>
+            <option value="no_asc">No. 오름차순</option>
+            <option value="satisfaction_desc">만족도 높은순</option>
+            <option value="difficulty_desc">난이도 높은순</option>
+          </select>
+
+          <div class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5">
+            <button type="button" onclick="setViewMode('card')" id="viewModeCardBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs">
+              <i class="fa-solid fa-grip"></i>
+            </button>
+            <button type="button" onclick="setViewMode('table')" id="viewModeTableBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800">
+              <i class="fa-solid fa-table-list"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-slate-100">
+        <span>검색 결과: <strong id="filteredCountLabel" class="text-slate-800">0</strong>건</span>
+        <button type="button" onclick="resetFilters()" class="text-blue-600 hover:underline font-semibold">필터 초기화</button>
+      </div>
+    </section>
+
+    <!-- 기록 목록 (카드 뷰 / 표 뷰) -->
+    <section id="recordsCardView" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pb-10"></section>
+
+    <section id="recordsTableView" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto mb-10">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
+          <tr>
+            <th class="py-3 px-3 whitespace-nowrap">No.</th>
+            <th class="py-3 px-3 whitespace-nowrap">플레이일자</th>
+            <th class="py-3 px-3 whitespace-nowrap">지역</th>
+            <th class="py-3 px-3 whitespace-nowrap">매장명</th>
+            <th class="py-3 px-3 whitespace-nowrap">테마명</th>
+            <th class="py-3 px-3 whitespace-nowrap">장르</th>
+            <th class="py-3 px-3 whitespace-nowrap">시간</th>
+            <th class="py-3 px-3 whitespace-nowrap">힌트</th>
+            <th class="py-3 px-3 whitespace-nowrap">만족도</th>
+            <th class="py-3 px-3 whitespace-nowrap">난이도</th>
+            <th class="py-3 px-3 min-w-[180px]">한줄평</th>
+            <th class="py-3 px-3 whitespace-nowrap">상세</th>
+          </tr>
+        </thead>
+        <tbody id="recordsTableBody" class="divide-y divide-slate-100"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <!-- 하단 푸터 (esc-room-zaegeon 링크 명시) -->
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 sm:px-6 text-xs text-slate-500 shrink-0">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="font-bold text-slate-700">esc-room-zaegeon</span>
+        <span>·</span>
+        <a id="canonicalSiteLink" href="https://esc-room-zaegeon.vercel.app/" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline font-medium">
+          https://esc-room-zaegeon.vercel.app/
+        </a>
+      </div>
+      <div class="text-[11px] text-slate-400">
+        방탈출 기록 아카이브 · 열람은 누구나 가능하며 수정은 관리자 로그인 후 가능합니다.
+      </div>
+    </div>
+  </footer>
+
+  <!-- 관리자 로그인 모달 -->
+  <div id="adminLoginModal" onclick="if(event.target===this) closeModal('adminLoginModal')" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+        <div>
+          <h3 class="font-bold text-base text-slate-900">관리자 로그인</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">Supabase Auth 관리자 계정으로 로그인하세요.</p>
+        </div>
+        <button type="button" onclick="closeModal('adminLoginModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="handleAdminLogin(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">관리자 이메일</label>
+          <input type="email" id="adminEmailInput" required placeholder="admin@example.com" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">비밀번호</label>
+          <input type="password" id="adminPasswordInput" required placeholder="••••••••" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-blue-500" />
+        </div>
+        <p id="adminLoginError" class="hidden text-xs text-rose-600 font-medium"></p>
+        <div class="pt-1 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('adminLoginModal')" class="px-3.5 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-xl font-semibold">취소</button>
+          <button type="submit" id="adminLoginSubmitBtn" class="px-4 py-2 text-xs bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl transition">로그인</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 방탈출 기록 상세 열람 모달 -->
+  <div id="detailModal" onclick="if(event.target===this) closeModal('detailModal')" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-4">
+    <div id="detailModalContent" class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 space-y-4 shadow-2xl max-h-[88dvh] overflow-y-auto"></div>
+  </div>
+
+  <!-- 관리자 전용 기록 추가/수정 모달 (26개 컬럼 + 포스터 파일 업로드) -->
+  <div id="entryModal" onclick="if(event.target===this) closeModal('entryModal')" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-4 sm:p-6 space-y-4 shadow-2xl max-h-[90dvh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+        <h3 id="entryModalTitle" class="font-bold text-base sm:text-lg text-slate-900">방탈출 기록 추가</h3>
+        <button type="button" onclick="closeModal('entryModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form onsubmit="saveEscapeEntry(event)" class="space-y-4 text-xs">
+        <input type="hidden" id="editRecordId" />
+
+        <!-- 포스터 이미지 파일 업로드 -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="font-bold text-slate-700"><i class="fa-solid fa-image text-blue-600 mr-1"></i>포스터 이미지 파일 (선택)</label>
+            <button type="button" onclick="clearPosterSelection()" class="text-[11px] text-rose-500 hover:underline font-semibold">포스터 제거</button>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+            <img id="posterPreviewImg" src="" alt="포스터 미리보기" class="hidden w-20 h-28 object-cover rounded-lg border border-slate-200 bg-white shrink-0" />
+            <div class="flex-1 space-y-1.5 min-w-0">
+              <input type="file" id="posterFileInput" accept="image/*" onchange="handlePosterFileChange(event)" class="block w-full text-xs text-slate-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer" />
+              <input type="text" id="posterUrlInput" placeholder="포스터 URL 직접 입력 또는 파일 선택 시 자동 입력" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] bg-white" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 기본 정보 -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">No.</label>
+            <input type="number" id="f_no" placeholder="1" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">플레이일자</label>
+            <input type="date" id="f_play_date" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">지역</label>
+            <input type="text" id="f_region" placeholder="예: 강남, 광주" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">장르</label>
+            <input type="text" id="f_genre" placeholder="예: 공포, 추리" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">매장명 <span class="text-rose-500">*</span></label>
+            <input type="text" id="f_store_name" required placeholder="매장명 입력" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">테마명 <span class="text-rose-500">*</span></label>
+            <input type="text" id="f_theme_name" required placeholder="테마명 입력" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+        </div>
+
+        <!-- 플레이 기록 -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">인원</label>
+            <input type="number" id="f_headcount" placeholder="2" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">힌트개수</label>
+            <input type="number" id="f_used_hints" placeholder="0" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">시간</label>
+            <input type="text" id="f_play_time" placeholder="예: 14:20 또는 60분" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">인원추천</label>
+            <input type="text" id="f_recommended_headcount" placeholder="예: 2~3인" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+        </div>
+
+        <!-- 평점 및 지표 -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">만족도</label>
+            <input type="number" step="0.1" id="f_satisfaction" placeholder="4.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">난이도</label>
+            <input type="number" step="0.1" id="f_difficulty" placeholder="3.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">코방평점</label>
+            <input type="number" step="0.01" id="f_kobang_rating" placeholder="4.50" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">코방난이도</label>
+            <input type="number" step="0.01" id="f_kobang_difficulty" placeholder="3.50" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">빠방평점</label>
+            <input type="number" step="0.01" id="f_ppabang_rating" placeholder="4.50" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">전방평점</label>
+            <input type="number" step="0.01" id="f_jeonbang_rating" placeholder="4.50" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">자물쇠:장치 비율</label>
+            <input type="text" id="f_lock_device_ratio" placeholder="예: 6:4" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">활동성</label>
+            <input type="number" step="0.1" id="f_activity" placeholder="2.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">공포도</label>
+            <input type="number" step="0.1" id="f_fear" placeholder="2.0" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">문제만족도</label>
+            <input type="number" step="0.1" id="f_puzzle_satisfaction" placeholder="4.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">스토리</label>
+            <input type="number" step="0.1" id="f_story" placeholder="4.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">인테리어</label>
+            <input type="number" step="0.1" id="f_interior" placeholder="4.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+        </div>
+
+        <!-- 예약 및 기타 정보 -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">예약일자</label>
+            <input type="date" id="f_booking_date" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">가격정보</label>
+            <input type="text" id="f_price_info" placeholder="예: 28,000원" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">홈페이지 URL</label>
+            <input type="url" id="f_homepage_url" placeholder="https://..." class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">한줄평</label>
+          <textarea id="f_one_line_review" rows="2" placeholder="테마에 대한 한줄평을 입력하세요" class="w-full border border-slate-200 rounded-lg px-2.5 py-2 text-xs"></textarea>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal('entryModal')" class="px-4 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-xl font-semibold">취소</button>
+          <button type="submit" id="saveEntryBtn" class="px-5 py-2 text-xs bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition">DB 저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 알림 토스트 -->
+  <div id="toastBanner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-full shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2 bg-slate-900 text-white">
+    <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+    <span id="toastMessage">완료되었습니다.</span>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. Supabase 설정 (본인 프로젝트 URL / Anon Key로 교체)
+    // =========================================================
+    const SUPABASE_URL = 'https://vfttmbgrhwgeztewakwv.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_LX2uAYlt7enVoae921pQ7g_b-85O23u';
+    const POSTER_BUCKET = 'posters';
+    const TABLE_NAME = 'escape_logs';
+
+    const hasValidSupabaseConfig =
+      !SUPABASE_URL.includes('YOUR-PROJECT-REF') &&
+      !SUPABASE_ANON_KEY.includes('YOUR-SUPABASE-ANON-KEY');
+
+    const sbClient = hasValidSupabaseConfig
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    // 26개 엑셀 헤더 <-> DB 컬럼 매핑
+    const EXCEL_TO_DB_MAP = {
+      'No.': 'no',
+      '플레이일자': 'play_date',
+      '지역': 'region',
+      '매장명': 'store_name',
+      '테마명': 'theme_name',
+      '장르': 'genre',
+      '인원': 'headcount',
+      '힌트개수': 'used_hints',
+      '시간': 'play_time',
+      '만족도': 'satisfaction',
+      '코방평점': 'kobang_rating',
+      '빠방평점': 'ppabang_rating',
+      '전방평점': 'jeonbang_rating',
+      '난이도': 'difficulty',
+      '코방난이도': 'kobang_difficulty',
+      '인원추천': 'recommended_headcount',
+      '자물쇠:장치 비율': 'lock_device_ratio',
+      '활동성': 'activity',
+      '공포도': 'fear',
+      '문제만족도': 'puzzle_satisfaction',
+      '스토리': 'story',
+      '인테리어': 'interior',
+      '한줄평': 'one_line_review',
+      '홈페이지 URL': 'homepage_url',
+      '예약일자': 'booking_date',
+      '가격정보': 'price_info'
+    };
+
+    const SAMPLE_LOGS = [
+      {
+        id: 'sample-1',
+        no: 1,
+        play_date: '2026-07-12',
+        region: '광주',
+        store_name: '광주 방탈출 카페',
+        theme_name: '고양학개론',
+        genre: '감성/스토리',
+        headcount: 2,
+        used_hints: 1,
+        play_time: '11:20',
+        satisfaction: 4.8,
+        kobang_rating: 4.70,
+        ppabang_rating: 4.65,
+        jeonbang_rating: 4.75,
+        difficulty: 3.0,
+        kobang_difficulty: 3.10,
+        recommended_headcount: '2~3인',
+        lock_device_ratio: '5:5',
+        activity: 2.0,
+        fear: 1.0,
+        puzzle_satisfaction: 4.5,
+        story: 4.9,
+        interior: 4.7,
+        one_line_review: '따뜻한 스토리와 깔끔한 연출이 인상적이었던 테마',
+        homepage_url: 'https://esc-room-zaegeon.vercel.app/',
+        booking_date: '2026-07-05',
+        price_info: '26,000원',
+        poster_url: ''
+      },
+      {
+        id: 'sample-2',
+        no: 2,
+        play_date: '2026-08-22',
+        region: '서울',
+        store_name: '제로월드',
+        theme_name: '아노말리',
+        genre: 'SF/추리',
+        headcount: 3,
+        used_hints: 0,
+        play_time: '18:05',
+        satisfaction: 4.9,
+        kobang_rating: 4.85,
+        ppabang_rating: 4.80,
+        jeonbang_rating: 4.88,
+        difficulty: 4.0,
+        kobang_difficulty: 4.05,
+        recommended_headcount: '2~4인',
+        lock_device_ratio: '3:7',
+        activity: 2.5,
+        fear: 2.0,
+        puzzle_satisfaction: 4.8,
+        story: 4.9,
+        interior: 4.9,
+        one_line_review: '장치 구성과 몰입도가 뛰어난 추천 테마',
+        homepage_url: 'https://esc-room-zaegeon.vercel.app/',
+        booking_date: '2026-08-10',
+        price_info: '30,000원',
+        poster_url: ''
+      }
+    ];
+
+    let allLogs = [];
+    let filteredLogs = [];
+    let isAdminLoggedIn = false;
+    let currentAdminEmail = '';
+    let viewMode = 'card';
+    let pendingPosterFile = null;
+    let toastTimer = null;
+
+    function showToast(message, isError = false) {
+      const el = document.getElementById('toastBanner');
+      const icon = document.getElementById('toastIcon');
+      const text = document.getElementById('toastMessage');
+      text.textContent = message;
+      el.className = isError
+        ? 'fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-full shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2 bg-rose-600 text-white'
+        : 'fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-full shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2 bg-slate-900 text-white';
+      icon.className = isError
+        ? 'fa-solid fa-circle-exclamation text-white'
+        : 'fa-solid fa-circle-check text-emerald-400';
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function setDbStatus(state, text) {
+      const dot = document.getElementById('dbStatusDot');
+      const label = document.getElementById('dbStatusText');
+      label.textContent = text;
+      if (state === 'ok') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+      } else if (state === 'demo') {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // =========================================================
+    // 2. 관리자 인증 (Supabase Auth)
+    // =========================================================
+    async function checkAuthSession() {
+      if (!sbClient) return;
+      const { data } = await sbClient.auth.getSession();
+      const user = data?.session?.user || null;
+      applyAdminState(!!user, user?.email || '');
+
+      sbClient.auth.onAuthStateChange((_event, session) => {
+        const u = session?.user || null;
+        applyAdminState(!!u, u?.email || '');
+      });
+    }
+
+    function applyAdminState(loggedIn, email = '') {
+      isAdminLoggedIn = loggedIn;
+      currentAdminEmail = email;
+
+      document.getElementById('adminToolbar').classList.toggle('hidden', !loggedIn);
+      document.getElementById('adminRoleBadge').classList.toggle('hidden', !loggedIn);
+      document.getElementById('adminRoleBadge').classList.toggle('flex', loggedIn);
+      document.getElementById('adminEmailDisplay').textContent = email;
+      document.getElementById('adminAuthBtnLabel').textContent = loggedIn ? '관리자 로그아웃' : '관리자 로그인';
+
+      applyFiltersAndRender();
+    }
+
+    function openAdminAuthOrLogout() {
+      if (isAdminLoggedIn) {
+        handleAdminLogout();
+        return;
+      }
+      if (!sbClient) {
+        showToast('Supabase URL/Key 설정 후 관리자 로그인이 가능합니다.', true);
+        return;
+      }
+      document.getElementById('adminLoginError').classList.add('hidden');
+      document.getElementById('adminEmailInput').value = '';
+      document.getElementById('adminPasswordInput').value = '';
+      document.getElementById('adminLoginModal').classList.remove('hidden');
+    }
+
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('adminLoginError');
+      const submitBtn = document.getElementById('adminLoginSubmitBtn');
+      const email = document.getElementById('adminEmailInput').value.trim();
+      const password = document.getElementById('adminPasswordInput').value;
+
+      submitBtn.disabled = true;
+      errEl.classList.add('hidden');
+
+      const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+      submitBtn.disabled = false;
+
+      if (error) {
+        errEl.textContent = '로그인 실패: 이메일 또는 비밀번호를 확인해 주세요.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      closeModal('adminLoginModal');
+      applyAdminState(true, data?.user?.email || email);
+      showToast('관리자 모드로 전환되었습니다.');
+    }
+
+    async function handleAdminLogout() {
+      if (sbClient) {
+        await sbClient.auth.signOut();
+      }
+      applyAdminState(false, '');
+      showToast('로그아웃되었습니다.');
+    }
+
+    // =========================================================
+    // 3. DB 데이터 조회 (공개 열람)
+    // =========================================================
+    async function loadEscapeLogs() {
+      if (!sbClient) {
+        allLogs = [...SAMPLE_LOGS];
+        setDbStatus('demo', '샘플 모드 (설정 필요)');
+        populateFilterOptions();
+        renderStatistics();
+        applyFiltersAndRender();
+        return;
+      }
+
+      try {
+        const { data, error } = await sbClient
+          .from(TABLE_NAME)
+          .select('*')
+          .order('play_date', { ascending: false, nullsFirst: false })
+          .order('no', { ascending: false, nullsFirst: false });
+
+        if (error) throw error;
+        allLogs = Array.isArray(data) ? data : [];
+        setDbStatus('ok', 'SQL DB 연결됨');
+      } catch (err) {
+        console.error('DB 조회 실패:', err);
+        setDbStatus('err', 'DB 연결 오류');
+        showToast('데이터베이스 조회 중 오류가 발생했습니다.', true);
+        allLogs = [];
+      }
+
+      populateFilterOptions();
+      renderStatistics();
+      applyFiltersAndRender();
+    }
+
+    // =========================================================
+    // 4. 통계 집계 및 렌더링
+    // =========================================================
+    function avgOf(arr, key) {
+      const nums = arr.map(r => Number(r[key])).filter(n => !isNaN(n) && n > 0);
+      if (nums.length === 0) return '-';
+      return (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(2);
+    }
+
+    function renderStatistics() {
+      const total = allLogs.length;
+      const totalHints = allLogs.reduce((s, r) => s + (Number(r.used_hints) || 0), 0);
+      const avgHints = total > 0 ? (totalHints / total).toFixed(1) : '0.0';
+      const avgSat = avgOf(allLogs, 'satisfaction');
+      const avgDiff = avgOf(allLogs, 'difficulty');
+      const posterCount = allLogs.filter(r => r.poster_url && r.poster_url.trim()).length;
+      const uniqueStores = new Set(allLogs.map(r => (r.store_name || '').trim()).filter(Boolean)).size;
+
+      const cards = [
+        { label: '총 플레이 테마', value: `${total}개`, icon: 'fa-door-open', cls: 'text-blue-600 bg-blue-50' },
+        { label: '평균 만족도', value: avgSat, icon: 'fa-star', cls: 'text-amber-600 bg-amber-50' },
+        { label: '평균 난이도', value: avgDiff, icon: 'fa-gauge-high', cls: 'text-purple-600 bg-purple-50' },
+        { label: '평균 힌트 사용', value: `${avgHints}개`, icon: 'fa-lightbulb', cls: 'text-emerald-600 bg-emerald-50' },
+        { label: '방문 매장 수', value: `${uniqueStores}곳`, icon: 'fa-store', cls: 'text-indigo-600 bg-indigo-50' },
+        { label: '포스터 등록', value: `${posterCount}개`, icon: 'fa-image', cls: 'text-pink-600 bg-pink-50' }
+      ];
+
+      document.getElementById('statsSummaryGrid').innerHTML = cards.map(c => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[11px] font-medium text-slate-500 truncate">${c.label}</p>
+            <p class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5 truncate">${c.value}</p>
+          </div>
+          <span class="w-9 h-9 rounded-xl ${c.cls} flex items-center justify-center shrink-0">
+            <i class="fa-solid ${c.icon} text-sm"></i>
+          </span>
+        </div>
+      `).join('');
+
+      renderDistributionList('regionStatsList', countByField(allLogs, 'region'), 'bg-blue-600');
+      renderDistributionList('genreStatsList', countByField(allLogs, 'genre'), 'bg-purple-600');
+      renderDistributionList('storeStatsList', countByField(allLogs, 'store_name').slice(0, 5), 'bg-emerald-600');
+    }
+
+    function countByField(list, field) {
+      const map = new Map();
+      list.forEach(item => {
+        const key = (item[field] || '미분류').toString().trim() || '미분류';
+        map.set(key, (map.get(key) || 0) + 1);
+      });
+      return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
+    }
+
+    function renderDistributionList(elId, entries, barClass) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      if (!entries || entries.length === 0) {
+        el.innerHTML = `<p class="text-slate-400 py-2">데이터가 없습니다.</p>`;
+        return;
+      }
+      const maxVal = entries[0][1] || 1;
+      el.innerHTML = entries.map(([label, cnt]) => {
+        const pct = Math.max(8, Math.round((cnt / maxVal) * 100));
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-medium text-slate-700 truncate">${label}</span>
+              <span class="font-bold text-slate-900 shrink-0">${cnt}회</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="${barClass} h-full rounded-full" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // 5. 검색, 필터, 정렬 및 목록 렌더링
+    // =========================================================
+    function populateFilterOptions() {
+      const regionSel = document.getElementById('filterRegion');
+      const genreSel = document.getElementById('filterGenre');
+      const prevRegion = regionSel.value;
+      const prevGenre = genreSel.value;
+
+      const regions = Array.from(new Set(allLogs.map(r => (r.region || '').trim()).filter(Boolean))).sort();
+      const genres = Array.from(new Set(allLogs.map(r => (r.genre || '').trim()).filter(Boolean))).sort();
+
+      regionSel.innerHTML = `<option value="">전체 지역</option>` + regions.map(r => `<option value="${r}">${r}</option>`).join('');
+      genreSel.innerHTML = `<option value="">전체 장르</option>` + genres.map(g => `<option value="${g}">${g}</option>`).join('');
+
+      if (regions.includes(prevRegion)) regionSel.value = prevRegion;
+      if (genres.includes(prevGenre)) genreSel.value = prevGenre;
+    }
+
+    function resetFilters() {
+      document.getElementById('searchKeyword').value = '';
+      document.getElementById('filterRegion').value = '';
+      document.getElementById('filterGenre').value = '';
+      document.getElementById('sortOrder').value = 'date_desc';
+      applyFiltersAndRender();
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      document.getElementById('recordsCardView').classList.toggle('hidden', mode !== 'card');
+      document.getElementById('recordsTableView').classList.toggle('hidden', mode !== 'table');
+      document.getElementById('viewModeCardBtn').className = mode === 'card'
+        ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs'
+        : 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800';
+      document.getElementById('viewModeTableBtn').className = mode === 'table'
+        ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs'
+        : 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800';
+      applyFiltersAndRender();
+    }
+
+    function applyFiltersAndRender() {
+      const kw = (document.getElementById('searchKeyword').value || '').trim().toLowerCase();
+      const reg = document.getElementById('filterRegion').value;
+      const gen = document.getElementById('filterGenre').value;
+      const sort = document.getElementById('sortOrder').value;
+
+      filteredLogs = allLogs.filter(item => {
+        if (reg && (item.region || '').trim() !== reg) return false;
+        if (gen && (item.genre || '').trim() !== gen) return false;
+        if (kw) {
+          const hay = [
+            item.theme_name, item.store_name, item.region, item.genre,
+            item.one_line_review, item.recommended_headcount, item.price_info
+          ].join(' ').toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      });
+
+      filteredLogs.sort((a, b) => {
+        if (sort === 'no_desc') return (Number(b.no) || 0) - (Number(a.no) || 0);
+        if (sort === 'no_asc') return (Number(a.no) || 0) - (Number(b.no) || 0);
+        if (sort === 'satisfaction_desc') return (Number(b.satisfaction) || 0) - (Number(a.satisfaction) || 0);
+        if (sort === 'difficulty_desc') return (Number(b.difficulty) || 0) - (Number(a.difficulty) || 0);
+        const da = a.play_date || '';
+        const db = b.play_date || '';
+        if (da !== db) return db.localeCompare(da);
+        return (Number(b.no) || 0) - (Number(a.no) || 0);
+      });
+
+      document.getElementById('filteredCountLabel').textContent = filteredLogs.length;
+
+      if (viewMode === 'card') {
+        renderCardList(filteredLogs);
+      } else {
+        renderTableList(filteredLogs);
+      }
+    }
+
+    function renderCardList(list) {
+      const container = document.getElementById('recordsCardView');
+      if (list.length === 0) {
+        container.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-xs sm:text-sm text-slate-400">표시할 방탈출 기록이 없습니다.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map((item, i) => {
+        const id = item.id || String(i);
+        const posterHtml = item.poster_url
+          ? `<img src="${item.poster_url}" alt="${item.theme_name}" class="w-full h-44 object-cover bg-slate-100" />`
+          : `<div class="w-full h-32 bg-gradient-to-br from-slate-100 to-slate-200 flex flex-col items-center justify-center text-slate-400 gap-1"><i class="fa-solid fa-door-closed text-xl"></i><span class="text-[11px]">포스터 미등록</span></div>`;
+
+        const adminActions = isAdminLoggedIn
+          ? `<div onclick="event.stopPropagation()" class="flex items-center gap-1.5 pt-2.5 mt-2.5 border-t border-slate-100">
+               <button type="button" onclick="openEntryModal('${id}')" class="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 text-xs font-semibold transition"><i class="fa-solid fa-pen mr-1"></i>수정</button>
+               <button type="button" onclick="deleteEscapeEntry('${id}')" class="py-1.5 px-3 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition"><i class="fa-solid fa-trash"></i></button>
+             </div>`
+          : '';
+
+        return `
+          <article onclick="openDetailModal('${id}')" class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:border-blue-300 transition overflow-hidden flex flex-col justify-between cursor-pointer">
+            <div>
+              ${posterHtml}
+              <div class="p-4 space-y-2">
+                <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    ${item.no != null ? `<span class="font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">#${item.no}</span>` : ''}
+                    ${item.region ? `<span class="font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">${item.region}</span>` : ''}
+                    ${item.genre ? `<span class="font-medium text-purple-700 bg-purple-50 px-2 py-0.5 rounded">${item.genre}</span>` : ''}
+                  </div>
+                  <span class="shrink-0">${item.play_date || ''}</span>
+                </div>
+
+                <div>
+                  <p class="text-[11px] font-medium text-slate-500 truncate">${item.store_name || ''}</p>
+                  <h3 class="font-bold text-sm sm:text-base text-slate-900 mt-0.5 line-clamp-1">${item.theme_name || ''}</h3>
+                </div>
+
+                <div class="flex items-center gap-3 text-[11px] text-slate-600 flex-wrap pt-0.5">
+                  ${item.satisfaction != null ? `<span><i class="fa-solid fa-star text-amber-400 mr-0.5"></i>만족도 <strong>${item.satisfaction}</strong></span>` : ''}
+                  ${item.difficulty != null ? `<span>난이도 <strong>${item.difficulty}</strong></span>` : ''}
+                  ${item.play_time ? `<span>시간 <strong>${item.play_time}</strong></span>` : ''}
+                  ${item.used_hints != null ? `<span>힌트 <strong>${item.used_hints}</strong></span>` : ''}
+                </div>
+
+                ${item.one_line_review ? `<p class="text-xs text-slate-600 bg-slate-50 rounded-xl p-2.5 line-clamp-2 leading-relaxed">${item.one_line_review}</p>` : ''}
+              </div>
+            </div>
+
+            ${adminActions ? `<div class="px-4 pb-4">${adminActions}</div>` : ''}
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderTableList(list) {
+      const tbody = document.getElementById('recordsTableBody');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="12" class="py-8 text-center text-slate-400">표시할 기록이 없습니다.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map((item, i) => {
+        const id = item.id || String(i);
+        return `
+          <tr onclick="openDetailModal('${id}')" class="hover:bg-blue-50/50 cursor-pointer transition">
+            <td class="py-2.5 px-3 font-semibold">${item.no ?? '-'}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${item.play_date || '-'}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${item.region || '-'}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap font-medium">${item.store_name || '-'}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap font-bold text-slate-900">${item.theme_name || '-'}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${item.genre || '-'}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${item.play_time || '-'}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${item.used_hints ?? '-'}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap font-semibold text-amber-600">${item.satisfaction ?? '-'}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${item.difficulty ?? '-'}</td>
+            <td class="py-2.5 px-3 max-w-xs truncate">${item.one_line_review || '-'}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap"><button type="button" class="text-blue-600 font-semibold hover:underline">보기</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // 6. 상세 열람 모달 (전체 26개 항목 + 포스터)
+    // =========================================================
+    function openDetailModal(id) {
+      const item = allLogs.find(r => String(r.id) === String(id));
+      if (!item) return;
+
+      const fields = [
+        ['No.', item.no],
+        ['플레이일자', item.play_date],
+        ['지역', item.region],
+        ['매장명', item.store_name],
+        ['테마명', item.theme_name],
+        ['장르', item.genre],
+        ['인원', item.headcount != null ? `${item.headcount}명` : null],
+        ['힌트개수', item.used_hints != null ? `${item.used_hints}개` : null],
+        ['시간', item.play_time],
+        ['만족도', item.satisfaction],
+        ['코방평점', item.kobang_rating],
+        ['빠방평점', item.ppabang_rating],
+        ['전방평점', item.jeonbang_rating],
+        ['난이도', item.difficulty],
+        ['코방난이도', item.kobang_difficulty],
+        ['인원추천', item.recommended_headcount],
+        ['자물쇠:장치 비율', item.lock_device_ratio],
+        ['활동성', item.activity],
+        ['공포도', item.fear],
+        ['문제만족도', item.puzzle_satisfaction],
+        ['스토리', item.story],
+        ['인테리어', item.interior],
+        ['예약일자', item.booking_date],
+        ['가격정보', item.price_info]
+      ];
+
+      const gridHtml = fields
+        .filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== '')
+        .map(([k, v]) => `
+          <div class="bg-slate-50 border border-slate-100 rounded-xl p-2.5">
+            <span class="block text-[10px] font-semibold text-slate-400">${k}</span>
+            <span class="block text-xs font-bold text-slate-800 mt-0.5 break-words">${v}</span>
+          </div>
+        `).join('');
+
+      const posterBlock = item.poster_url
+        ? `<div class="w-full sm:w-48 shrink-0"><img src="${item.poster_url}" alt="${item.theme_name}" class="w-full rounded-xl border border-slate-200 object-cover shadow-xs" /></div>`
+        : '';
+
+      const homepageLink = item.homepage_url
+        ? `<a href="${item.homepage_url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline"><i class="fa-solid fa-arrow-up-right-from-square"></i>매장 홈페이지 바로가기</a>`
+        : '';
+
+      const adminFooterBtns = isAdminLoggedIn
+        ? `<div class="flex items-center gap-2">
+             <button type="button" onclick="closeModal('detailModal'); openEntryModal('${item.id}');" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">수정</button>
+             <button type="button" onclick="closeModal('detailModal'); deleteEscapeEntry('${item.id}');" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">삭제</button>
+           </div>`
+        : `<div>${homepageLink}</div>`;
+
+      document.getElementById('detailModalContent').innerHTML = `
+        <div class="flex items-start justify-between gap-3 pb-2 border-b border-slate-100">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-slate-500">${item.store_name || ''} · ${item.region || ''}</p>
+            <h3 class="font-bold text-lg text-slate-900 mt-0.5 break-words">${item.theme_name || ''}</h3>
+          </div>
+          <button type="button" onclick="closeModal('detailModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-4">
+          ${posterBlock}
+          <div class="flex-1 grid grid-cols-2 sm:grid-cols-3 gap-2">${gridHtml}</div>
+        </div>
+
+        ${item.one_line_review ? `
+          <div class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3 space-y-1">
+            <span class="block text-[11px] font-bold text-amber-800">한줄평</span>
+            <p class="text-xs sm:text-sm text-slate-800 whitespace-pre-line leading-relaxed">${item.one_line_review}</p>
+          </div>
+        ` : ''}
+
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+          ${isAdminLoggedIn ? homepageLink : '<span class="text-[11px] text-slate-400">열람 전용 모드</span>'}
+          <div class="flex items-center gap-2">
+            ${adminFooterBtns}
+            <button type="button" onclick="closeModal('detailModal')" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">닫기</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    // =========================================================
+    // 7. 관리자 전용: 포스터 업로드 & 단건 등록/수정/삭제
+    // =========================================================
+    function handlePosterFileChange(e) {
+      const file = e.target.files?.[0] || null;
+      pendingPosterFile = file;
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = document.getElementById('posterPreviewImg');
+        img.src = ev.target.result;
+        img.classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearPosterSelection() {
+      pendingPosterFile = null;
+      document.getElementById('posterFileInput').value = '';
+      document.getElementById('posterUrlInput').value = '';
+      const img = document.getElementById('posterPreviewImg');
+      img.src = '';
+      img.classList.add('hidden');
+    }
+
+    async function uploadPosterToStorage(file) {
+      if (!sbClient || !file) return '';
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const filePath = `posters/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext || 'jpg'}`;
+      const { error } = await sbClient.storage.from(POSTER_BUCKET).upload(filePath, file, { upsert: true });
+      if (error) throw error;
+      const { data } = sbClient.storage.from(POSTER_BUCKET).getPublicUrl(filePath);
+      return data?.publicUrl || '';
+    }
+
+    function openEntryModal(editId = null) {
+      if (!isAdminLoggedIn) {
+        showToast('관리자 로그인 후 이용할 수 있습니다.', true);
+        return;
+      }
+
+      pendingPosterFile = null;
+      document.getElementById('posterFileInput').value = '';
+      document.getElementById('editRecordId').value = editId || '';
+
+      const allInputIds = [
+        'no', 'play_date', 'region', 'store_name', 'theme_name', 'genre',
+        'headcount', 'used_hints', 'play_time', 'satisfaction',
+        'kobang_rating', 'ppabang_rating', 'jeonbang_rating',
+        'difficulty', 'kobang_difficulty', 'recommended_headcount',
+        'lock_device_ratio', 'activity', 'fear', 'puzzle_satisfaction',
+        'story', 'interior', 'one_line_review', 'homepage_url',
+        'booking_date', 'price_info'
+      ];
+
+      if (editId) {
+        const target = allLogs.find(r => String(r.id) === String(editId));
+        if (!target) return;
+        document.getElementById('entryModalTitle').textContent = '방탈출 기록 수정';
+        allInputIds.forEach(col => {
+          const el = document.getElementById(`f_${col}`);
+          if (el) el.value = target[col] ?? '';
+        });
+        document.getElementById('posterUrlInput').value = target.poster_url || '';
+        const img = document.getElementById('posterPreviewImg');
+        if (target.poster_url) {
+          img.src = target.poster_url;
+          img.classList.remove('hidden');
+        } else {
+          img.src = '';
+          img.classList.add('hidden');
+        }
+      } else {
+        document.getElementById('entryModalTitle').textContent = '방탈출 기록 추가';
+        allInputIds.forEach(col => {
+          const el = document.getElementById(`f_${col}`);
+          if (el) el.value = '';
+        });
+        clearPosterSelection();
+      }
+
+      document.getElementById('entryModal').classList.remove('hidden');
+    }
+
+    function numOrNull(val) {
+      if (val === '' || val === null || val === undefined) return null;
+      const n = Number(val);
+      return isNaN(n) ? null : n;
+    }
+
+    function strOrNull(val) {
+      if (val === undefined || val === null) return null;
+      const s = String(val).trim();
+      return s === '' ? null : s;
+    }
+
+    async function saveEscapeEntry(e) {
+      e.preventDefault();
+      if (!isAdminLoggedIn) {
+        showToast('관리자 로그인 후 저장할 수 있습니다.', true);
+        return;
+      }
+
+      const saveBtn = document.getElementById('saveEntryBtn');
+      saveBtn.disabled = true;
+
+      try {
+        let posterUrl = strOrNull(document.getElementById('posterUrlInput').value) || '';
+        if (pendingPosterFile) {
+          posterUrl = await uploadPosterToStorage(pendingPosterFile);
+        }
+
+        const payload = {
+          no: numOrNull(document.getElementById('f_no').value),
+          play_date: strOrNull(document.getElementById('f_play_date').value),
+          region: strOrNull(document.getElementById('f_region').value),
+          store_name: document.getElementById('f_store_name').value.trim(),
+          theme_name: document.getElementById('f_theme_name').value.trim(),
+          genre: strOrNull(document.getElementById('f_genre').value),
+          headcount: numOrNull(document.getElementById('f_headcount').value),
+          used_hints: numOrNull(document.getElementById('f_used_hints').value) ?? 0,
+          play_time: strOrNull(document.getElementById('f_play_time').value),
+          satisfaction: numOrNull(document.getElementById('f_satisfaction').value),
+          kobang_rating: numOrNull(document.getElementById('f_kobang_rating').value),
+          ppabang_rating: numOrNull(document.getElementById('f_ppabang_rating').value),
+          jeonbang_rating: numOrNull(document.getElementById('f_jeonbang_rating').value),
+          difficulty: numOrNull(document.getElementById('f_difficulty').value),
+          kobang_difficulty: numOrNull(document.getElementById('f_kobang_difficulty').value),
+          recommended_headcount: strOrNull(document.getElementById('f_recommended_headcount').value),
+          lock_device_ratio: strOrNull(document.getElementById('f_lock_device_ratio').value),
+          activity: numOrNull(document.getElementById('f_activity').value),
+          fear: numOrNull(document.getElementById('f_fear').value),
+          puzzle_satisfaction: numOrNull(document.getElementById('f_puzzle_satisfaction').value),
+          story: numOrNull(document.getElementById('f_story').value),
+          interior: numOrNull(document.getElementById('f_interior').value),
+          one_line_review: strOrNull(document.getElementById('f_one_line_review').value),
+          homepage_url: strOrNull(document.getElementById('f_homepage_url').value),
+          booking_date: strOrNull(document.getElementById('f_booking_date').value),
+          price_info: strOrNull(document.getElementById('f_price_info').value),
+          poster_url: posterUrl || null,
+          updated_at: new Date().toISOString()
+        };
+
+        const editId = document.getElementById('editRecordId').value;
+
+        if (!sbClient) {
+          if (editId) {
+            const idx = allLogs.findIndex(r => String(r.id) === String(editId));
+            if (idx >= 0) allLogs[idx] = { ...allLogs[idx], ...payload };
+          } else {
+            allLogs.unshift({ id: 'local-' + Date.now(), ...payload });
+          }
+          populateFilterOptions();
+          renderStatistics();
+          applyFiltersAndRender();
+          closeModal('entryModal');
+          showToast('샘플 목록에 반영되었습니다.');
+          return;
+        }
+
+        if (editId) {
+          const { error } = await sbClient.from(TABLE_NAME).update(payload).eq('id', editId);
+          if (error) throw error;
+          showToast('방탈출 기록이 수정되었습니다.');
+        } else {
+          const { error } = await sbClient.from(TABLE_NAME).insert(payload);
+          if (error) throw error;
+          showToast('새 방탈출 기록이 DB에 저장되었습니다.');
+        }
+
+        closeModal('entryModal');
+        await loadEscapeLogs();
+      } catch (err) {
+        console.error('저장 실패:', err);
+        showToast('저장 중 오류가 발생했습니다. 관리자 권한 및 DB 설정을 확인해 주세요.', true);
+      } finally {
+        saveBtn.disabled = false;
+      }
+    }
+
+    async function deleteEscapeEntry(id) {
+      if (!isAdminLoggedIn) {
+        showToast('관리자 로그인 후 삭제할 수 있습니다.', true);
+        return;
+      }
+      if (!confirm('이 방탈출 기록을 DB에서 삭제할까요?')) return;
+
+      try {
+        if (!sbClient) {
+          allLogs = allLogs.filter(r => String(r.id) !== String(id));
+          populateFilterOptions();
+          renderStatistics();
+          applyFiltersAndRender();
+          showToast('삭제되었습니다.');
+          return;
+        }
+
+        const { error } = await sbClient.from(TABLE_NAME).delete().eq('id', id);
+        if (error) throw error;
+        showToast('기록이 삭제되었습니다.');
+        await loadEscapeLogs();
+      } catch (err) {
+        console.error('삭제 실패:', err);
+        showToast('삭제 중 오류가 발생했습니다.', true);
+      }
+    }
+
+    // =========================================================
+    // 8. 관리자 전용: 엑셀 일괄 업로드 & 양식 다운로드
+    // =========================================================
+    function normalizeExcelDate(val) {
+      if (!val) return null;
+      if (typeof val === 'number' && window.XLSX?.SSF?.parse_date_code) {
+        const dt = XLSX.SSF.parse_date_code(val);
+        if (dt && dt.y && dt.m && dt.d) {
+          const pad = (n) => String(n).padStart(2, '0');
+          return `${dt.y}-${pad(dt.m)}-${pad(dt.d)}`;
+        }
+      }
+      const s = String(val).trim();
+      const match = s.match(/(\d{4})[./-](\d{1,2})[./-](\d{1,2})/);
+      if (match) {
+        return `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
+      }
+      return null;
+    }
+
+    async function handleExcelUpload(e) {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+
+      if (!isAdminLoggedIn) {
+        showToast('관리자 로그인 후 엑셀 업로드가 가능합니다.', true);
+        return;
+      }
+
+      const banner = document.getElementById('uploadProgressBanner');
+      const statusText = document.getElementById('uploadProgressText');
+      banner.classList.remove('hidden');
+      statusText.textContent = `'${file.name}' 파일을 읽는 중...`;
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const wb = XLSX.read(buffer, { type: 'array' });
+        const firstSheet = wb.Sheets[wb.SheetNames[0]];
+        const rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+        if (!rawRows || rawRows.length === 0) {
+          statusText.textContent = '업로드할 데이터가 없습니다.';
+          return;
+        }
+
+        const records = [];
+        for (const row of rawRows) {
+          const rec = { updated_at: new Date().toISOString() };
+          Object.entries(EXCEL_TO_DB_MAP).forEach(([excelCol, dbCol]) => {
+            const rawVal = row[excelCol];
+            if (dbCol === 'play_date' || dbCol === 'booking_date') {
+              rec[dbCol] = normalizeExcelDate(rawVal);
+            } else if (['no', 'headcount', 'used_hints'].includes(dbCol)) {
+              rec[dbCol] = numOrNull(rawVal);
+            } else if (['satisfaction', 'kobang_rating', 'ppabang_rating', 'jeonbang_rating', 'difficulty', 'kobang_difficulty', 'activity', 'fear', 'puzzle_satisfaction', 'story', 'interior'].includes(dbCol)) {
+              rec[dbCol] = numOrNull(rawVal);
+            } else {
+              rec[dbCol] = strOrNull(rawVal);
+            }
+          });
+
+          if (!rec.store_name || !rec.theme_name) continue;
+          if (rec.used_hints === null) rec.used_hints = 0;
+          records.push(rec);
+        }
+
+        if (records.length === 0) {
+          statusText.textContent = "'매장명'과 '테마명'이 포함된 유효한 행이 없습니다.";
+          return;
+        }
+
+        statusText.textContent = `총 ${records.length}건의 기록을 DB에 반영하는 중...`;
+
+        if (!sbClient) {
+          allLogs = [...records.map((r, idx) => ({ id: 'xl-' + Date.now() + '-' + idx, ...r })), ...allLogs];
+          populateFilterOptions();
+          renderStatistics();
+          applyFiltersAndRender();
+          statusText.textContent = `샘플 환경에 ${records.length}건이 반영되었습니다.`;
+          showToast(`엑셀 ${records.length}건 반영 완료`);
+          return;
+        }
+
+        const withNo = records.filter(r => r.no !== null);
+        const withoutNo = records.filter(r => r.no === null);
+
+        if (withNo.length > 0) {
+          const { error } = await sbClient.from(TABLE_NAME).upsert(withNo, { onConflict: 'no' });
+          if (error) throw error;
+        }
+        if (withoutNo.length > 0) {
+          const { error } = await sbClient.from(TABLE_NAME).insert(withoutNo);
+          if (error) throw error;
+        }
+
+        statusText.textContent = `엑셀 ${records.length}건이 SQL DB에 성공적으로 저장되었습니다.`;
+        showToast(`엑셀 ${records.length}건 업로드 완료`);
+        await loadEscapeLogs();
+      } catch (err) {
+        console.error('엑셀 업로드 오류:', err);
+        statusText.textContent = '엑셀 업로드 중 오류가 발생했습니다. 컬럼명과 권한을 확인해 주세요.';
+        showToast('엑셀 업로드 실패', true);
+      }
+    }
+
+    function downloadExcelTemplate() {
+      const headers = Object.keys(EXCEL_TO_DB_MAP);
+      const sampleRow = {
+        'No.': 1,
+        '플레이일자': '2026-12-01',
+        '지역': '강남',
+        '매장명': '예시 매장',
+        '테마명': '예시 테마',
+        '장르': '추리',
+        '인원': 2,
+        '힌트개수': 1,
+        '시간': '12:30',
+        '만족도': 4.5,
+        '코방평점': 4.4,
+        '빠방평점': 4.5,
+        '전방평점': 4.6,
+        '난이도': 3.5,
+        '코방난이도': 3.5,
+        '인원추천': '2~3인',
+        '자물쇠:장치 비율': '5:5',
+        '활동성': 2.0,
+        '공포도': 1.5,
+        '문제만족도': 4.5,
+        '스토리': 4.5,
+        '인테리어': 4.5,
+        '한줄평': '한줄평 예시',
+        '홈페이지 URL': 'https://esc-room-zaegeon.vercel.app/',
+        '예약일자': '2026-11-20',
+        '가격정보': '28,000원'
+      };
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet([sampleRow], { header: headers });
+      XLSX.utils.book_append_sheet(wb, ws, '방탈출기록');
+      XLSX.writeFile(wb, 'esc-room-zaegeon_양식.xlsx');
+    }
+
+    // =========================================================
+    // 9. 초기화
+    // =========================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      await checkAuthSession();
+      await loadEscapeLogs();
+    });
+  </script>
+</body>
+</html>
