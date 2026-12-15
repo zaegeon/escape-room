@@ -911,6 +911,26 @@
       return s === '' ? null : s;
     }
 
+    function formatPriceNumber(raw) {
+      if (raw === null || raw === undefined) return '-';
+      const s = String(raw).trim();
+      if (!s) return '-';
+      const digitsOnly = s.replace(/[^0-9]/g, '');
+      if (digitsOnly) {
+        return Number(digitsOnly).toLocaleString('ko-KR');
+      }
+      return s;
+    }
+
+    function escapeAttr(val) {
+      return String(val || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
     // =========================================================
     // 다크모드 설정
     // =========================================================
@@ -2383,54 +2403,86 @@
       const t = allThemes.find(item => String(item.id) === String(rowId));
       if (!t) return;
 
+      const avgRating = getThemeAvgRating(t);
+      const avgDiff = getThemeAvgDifficulty(t);
+      const regionSubText = [t.region, t.sub_region].filter(Boolean).join(', ');
+      const formattedPrice = formatPriceNumber(t.price_info);
+
       const posterHtml = t.poster_url
-        ? `<img src="${t.poster_url}" alt="${t.theme_name}" class="w-full sm:w-44 rounded-xl border border-slate-200 dark:border-slate-700 object-cover shrink-0 shadow-xs" />`
+        ? `<img src="${escapeAttr(t.poster_url)}" alt="${escapeAttr(t.theme_name)}" class="w-full sm:w-44 rounded-xl border border-slate-200 dark:border-slate-700 object-cover shrink-0 shadow-xs" />`
         : `<div class="w-full sm:w-44 h-56 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex flex-col items-center justify-center text-slate-400 gap-1 shrink-0"><i class="fa-solid fa-image text-2xl"></i><span class="text-[11px]">포스터 없음</span></div>`;
 
       const priceMemoHoverHtml = t.price_memo
-        ? `<span title="${t.price_memo.replace(/"/g, '&quot;')}" class="ml-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 cursor-help"><i class="fa-regular fa-comment-dots"></i>메모</span>`
+        ? `<span class="relative group/memo ml-1.5 inline-flex items-center">
+             <button type="button" title="${escapeAttr(t.price_memo)}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 cursor-help">
+               <i class="fa-regular fa-comment-dots"></i>메모
+             </button>
+             <span class="pointer-events-none opacity-0 group-hover/memo:opacity-100 transition-opacity duration-150 absolute left-0 bottom-full mb-1.5 z-30 w-max max-w-xs px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-medium shadow-lg border border-slate-700 whitespace-pre-line">
+               ${escapeAttr(t.price_memo)}
+             </span>
+           </span>`
         : '';
 
-      const homepageLinkHtml = t.homepage_url
-        ? `<a href="${t.homepage_url}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">[홈페이지]</a>`
-        : `<span class="text-xs text-slate-400">[홈페이지] 미등록</span>`;
+      const homepageLineHtml = t.homepage_url
+        ? `<div class="flex items-center gap-2 whitespace-nowrap overflow-hidden">
+             <span class="text-[11px] font-semibold text-slate-400 shrink-0">홈페이지 URL</span>
+             <a href="${escapeAttr(t.homepage_url)}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap shrink-0">바로가기</a>
+           </div>`
+        : `<div class="flex items-center gap-2 whitespace-nowrap overflow-hidden">
+             <span class="text-[11px] font-semibold text-slate-400 shrink-0">홈페이지 URL</span>
+             <span class="text-xs text-slate-400 whitespace-nowrap">미등록</span>
+           </div>`;
 
       document.getElementById('themeInfoModalContent').innerHTML = `
-        <div class="flex items-start justify-between gap-3 pb-2 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-start justify-between gap-3 pb-2.5 border-b border-slate-100 dark:border-slate-800">
           <div class="min-w-0">
-            ${t.store_name ? `<p class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">${t.store_name}</p>` : ''}
-            <h3 class="font-bold text-lg sm:text-xl mt-0.5 break-words">${t.theme_name || ''}</h3>
+            ${regionSubText ? `<p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">${escapeAttr(regionSubText)}</p>` : ''}
+            <h3 class="font-bold text-xl sm:text-2xl mt-0.5 break-words">${escapeAttr(t.store_name || '')}</h3>
           </div>
           <button type="button" onclick="closeModal('themeInfoModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
         <div class="flex flex-col sm:flex-row gap-4">
           ${posterHtml}
-          <div class="flex-1 space-y-3 text-xs">
+          <div class="flex-1 space-y-2.5 text-xs min-w-0">
             <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-3 space-y-1">
               <span class="block text-[10px] font-semibold text-slate-400">테마명</span>
-              <p class="font-bold text-sm">${t.theme_name || '-'}</p>
+              <p class="font-bold text-sm">${escapeAttr(t.theme_name || '-')}</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl px-3 py-2 flex items-center justify-between">
+                <span class="text-[11px] font-semibold text-slate-400">평점</span>
+                <span class="text-xs font-bold text-amber-600 dark:text-amber-400">${avgRating != null ? avgRating.toFixed(1) : '-'}</span>
+              </div>
+              <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl px-3 py-2 flex items-center justify-between">
+                <span class="text-[11px] font-semibold text-slate-400">난이도</span>
+                <span class="text-xs font-bold">${avgDiff != null ? avgDiff.toFixed(1) : '-'}</span>
+              </div>
             </div>
 
             <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-3 space-y-1">
               <span class="block text-[10px] font-semibold text-slate-400">가격</span>
               <div class="flex items-center flex-wrap">
-                <span class="font-bold text-sm">${t.price_info || '-'}</span>
+                <span class="font-bold text-sm">${escapeAttr(formattedPrice)}</span>
                 ${priceMemoHoverHtml}
               </div>
-              ${t.price_memo ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 pt-0.5">가격 메모에 마우스를 올리면 상세 메모를 확인할 수 있습니다.</p>` : ''}
             </div>
 
-            <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-3 space-y-1">
-              <span class="block text-[10px] font-semibold text-slate-400">홈페이지 URL</span>
-              <div>${homepageLinkHtml}</div>
+            <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl px-3 py-2.5">
+              ${homepageLineHtml}
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl px-3 py-2 flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-slate-400">오픈일자</span>
+              <span class="text-xs font-bold">${escapeAttr(t.open_date || '-')}</span>
             </div>
           </div>
         </div>
 
         <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-3.5 space-y-1">
           <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">시놉시스</span>
-          <p class="text-xs sm:text-sm whitespace-pre-line leading-relaxed">${t.synopsis || '등록된 시놉시스가 없습니다.'}</p>
+          <p class="text-xs sm:text-sm whitespace-pre-line leading-relaxed">${escapeAttr(t.synopsis || '등록된 시놉시스가 없습니다.')}</p>
         </div>
 
         <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
