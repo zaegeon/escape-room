@@ -360,22 +360,7 @@
       <!-- 플레이 기록 표 뷰 (10. 고유 ID 미노출, 필터/정렬 순번 표시) -->
       <section id="logsTableView" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto mb-10">
         <table class="w-full text-left border-collapse text-sm sm:text-base">
-          <thead class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-bold">
-            <tr>
-              <th class="py-3 px-3 whitespace-nowrap">플레이번호</th>
-              <th class="py-3 px-3 whitespace-nowrap">매장</th>
-              <th class="py-3 px-3 whitespace-nowrap">테마명</th>
-              <th class="py-3 px-3 whitespace-nowrap">인원</th>
-              <th class="py-3 px-3 whitespace-nowrap">힌트개수</th>
-              <th class="py-3 px-3 whitespace-nowrap">걸린 시간</th>
-              <th class="py-3 px-3 whitespace-nowrap">만족도</th>
-              <th class="py-3 px-3 whitespace-nowrap">난이도(체감)</th>
-              <th class="py-3 px-3 whitespace-nowrap" title="자물쇠:장치 비율">🔒</th>
-              <th class="py-3 px-3 whitespace-nowrap" title="활동성">🏃‍➡️</th>
-              <th class="py-3 px-3 whitespace-nowrap" title="공포도">👻</th>
-              <th class="py-3 px-3 whitespace-nowrap">더보기</th>
-            </tr>
-          </thead>
+          <thead id="logsTableHead" class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-bold"></thead>
           <tbody id="logsTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
         </table>
       </section>
@@ -703,11 +688,15 @@
         <!-- 폐업일자 데이터 보존용 숨김 필드 (화면 미노출) -->
         <input type="hidden" id="t_closed_date" />
 
-        <!-- 가격 / 가격 메모 / 예약일자(텍스트) / 홈페이지 -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <!-- 가격 / 플레이시간 / 가격 메모 -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">가격</label>
             <input type="text" id="t_price_info" placeholder="예: 28,000원" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">플레이시간</label>
+            <input type="text" id="t_playtime" placeholder="예: 60분 / 75분" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
           </div>
           <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">가격 메모 <span class="text-xs font-normal text-slate-400">(마우스 오버 시 표시)</span></label>
@@ -869,6 +858,7 @@
       '공포도': 'fear',
       '가격': 'price_info',
       '가격메모': 'price_memo',
+      '플레이시간': 'playtime',
       '시놉시스': 'synopsis',
       '오픈일자': 'open_date',
       '폐업일자': 'closed_date',
@@ -917,6 +907,8 @@
     // 9. 정렬 방향 상태 ('desc' = 내림차순, 'asc' = 오름차순)
     let themeSortDir = 'desc';
     let logSortDir = 'desc';
+    let logTableSortCol = null; // null이면 상단 정렬 필터 기준 사용
+    let logTableSortDir = 'desc';
 
     function showToast(message, isError = false) {
       const el = document.getElementById('toastBanner');
@@ -1344,6 +1336,33 @@
     // =========================================================
     // 데이터 로드 및 헬퍼
     // =========================================================
+    function hasPlayLogForTheme(theme) {
+      if (!theme) return false;
+      const codeKey = theme.theme_code !== null && theme.theme_code !== undefined ? String(theme.theme_code).trim() : '';
+      const sKey = String(theme.store_name || '').trim().toLowerCase();
+      const tKey = String(theme.theme_name || '').trim().toLowerCase();
+      return allLogs.some(l => {
+        if (codeKey && l.theme_code !== null && l.theme_code !== undefined && String(l.theme_code).trim() === codeKey) {
+          return true;
+        }
+        const ls = String(l.store_name || '').trim().toLowerCase();
+        const lt = String(l.theme_name || '').trim().toLowerCase();
+        return !!(tKey && lt === tKey && (!sKey || ls === sKey));
+      });
+    }
+
+    function openPlayLogsForTheme(rowId) {
+      const t = allThemes.find(item => String(item.id) === String(rowId));
+      if (!t) return;
+      closeModal('themeInfoModal');
+      switchMainTab('logs');
+      const searchInput = document.getElementById('logSearchKeyword');
+      if (searchInput) {
+        searchInput.value = t.theme_name || t.store_name || '';
+        renderLogsTab();
+      }
+    }
+
     function isThemeClosed(theme) {
       return !!(theme && theme.closed_date && String(theme.closed_date).trim() !== '');
     }
@@ -1761,6 +1780,13 @@
         container.innerHTML = list.map((t, idx) => {
           const orderNum = idx + 1;
           const closed = isThemeClosed(t);
+          const hasLog = hasPlayLogForTheme(t);
+          const cardBgCls = hasLog
+            ? 'bg-rose-50/75 dark:bg-rose-950/35'
+            : 'bg-white dark:bg-slate-900';
+          const cardBorderCls = hasLog
+            ? 'border-rose-300 dark:border-rose-800/80'
+            : (closed ? 'border-rose-200 dark:border-rose-900/70' : 'border-slate-200 dark:border-slate-800');
           const posterHtml = t.poster_url
             ? `<img src="${t.poster_url}" alt="${t.theme_name}" onclick="openThemeInfoModal('${t.id}')" class="w-full h-52 object-cover bg-slate-100 dark:bg-slate-800 cursor-pointer hover:opacity-95 transition ${closed ? 'grayscale opacity-75' : ''}" />`
             : `<div onclick="openThemeInfoModal('${t.id}')" class="w-full h-40 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 flex flex-col items-center justify-center text-slate-400 gap-1 cursor-pointer hover:opacity-95 transition"><i class="fa-solid fa-image text-xl"></i><span class="text-sm">포스터 보기</span></div>`;
@@ -1773,7 +1799,7 @@
             : '';
 
           return `
-            <article class="bg-white dark:bg-slate-900 rounded-2xl border ${closed ? 'border-rose-200 dark:border-rose-900/70' : 'border-slate-200 dark:border-slate-800'} shadow-sm overflow-hidden flex flex-col justify-between">
+            <article class="${cardBgCls} rounded-2xl border ${cardBorderCls} shadow-sm overflow-hidden flex flex-col justify-between">
               <div>
                 ${posterHtml}
                 <div class="p-4 space-y-2">
@@ -1810,8 +1836,12 @@
         }
         tbody.innerHTML = list.map((t, idx) => {
           const orderNum = idx + 1;
+          const hasLog = hasPlayLogForTheme(t);
+          const rowCls = hasLog
+            ? 'bg-rose-50/80 dark:bg-rose-950/35 hover:bg-rose-100/70 dark:hover:bg-rose-900/45'
+            : 'hover:bg-slate-50 dark:hover:bg-slate-800/50';
           return `
-            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+            <tr class="${rowCls} transition">
               <td class="py-2.5 px-3 font-bold whitespace-nowrap">${orderNum}</td>
               <td class="py-2.5 px-3 whitespace-nowrap">${t.poster_url ? `<img src="${t.poster_url}" alt="포스터" onclick="openThemeInfoModal('${t.id}')" class="w-9 h-12 object-cover rounded border border-slate-200 dark:border-slate-700 cursor-pointer" />` : '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap">${t.region || '-'}</td>
@@ -1859,16 +1889,100 @@
       renderLogsTab();
     }
 
+    function parseElapsedSeconds(raw) {
+      if (!raw) return -1;
+      const s = String(raw).trim();
+      const minMatch = s.match(/(\d+)\s*분/);
+      const secMatch = s.match(/(\d+)\s*초/);
+      if (minMatch || secMatch) {
+        return (minMatch ? Number(minMatch[1]) * 60 : 0) + (secMatch ? Number(secMatch[1]) : 0);
+      }
+      const num = Number(s.replace(/[^0-9.]/g, ''));
+      return isNaN(num) ? -1 : num;
+    }
+
+    function parseLockRatioNum(raw) {
+      if (raw === null || raw === undefined || String(raw).trim() === '') return -1;
+      const m = String(raw).trim().match(/^(\d+(?:\.\d+)?)/);
+      return m ? Number(m[1]) : -1;
+    }
+
+    function cycleLogColumnSort(colKey) {
+      if (logTableSortCol === colKey) {
+        if (logTableSortDir === 'desc') {
+          logTableSortDir = 'asc';
+        } else {
+          logTableSortCol = null;
+          logTableSortDir = 'desc';
+        }
+      } else {
+        logTableSortCol = colKey;
+        logTableSortDir = 'desc';
+      }
+      renderLogsTab();
+    }
+
+    function renderLogsTableHeader() {
+      const thead = document.getElementById('logsTableHead');
+      if (!thead) return;
+
+      const columns = [
+        { key: 'play_no', label: '플레이번호', title: '플레이번호' },
+        { key: 'store_name', label: '매장', title: '매장' },
+        { key: 'theme_name', label: '테마명', title: '테마명' },
+        { key: 'headcount', label: '인원', title: '인원' },
+        { key: 'used_hints', label: '힌트개수', title: '힌트개수' },
+        { key: 'elapsed_time', label: '걸린 시간', title: '걸린 시간' },
+        { key: 'satisfaction', label: '만족도', title: '만족도' },
+        { key: 'perceived_difficulty', label: '난이도(체감)', title: '난이도(체감)' },
+        { key: 'lock_ratio', label: '🔒', title: '자물쇠:장치 체감 비중' },
+        { key: 'activity', label: '🏃‍➡️', title: '활동성' },
+        { key: 'fear', label: '👻', title: '공포도' },
+        { key: null, label: '더보기', title: '상세 보기' }
+      ];
+
+      thead.innerHTML = `
+        <tr>
+          ${columns.map(c => {
+            if (!c.key) {
+              return `<th class="py-3 px-3 whitespace-nowrap" title="${escapeAttr(c.title)}">${c.label}</th>`;
+            }
+            const isActive = logTableSortCol === c.key;
+            const iconCls = !isActive
+              ? 'fa-solid fa-sort text-slate-400/70'
+              : (logTableSortDir === 'asc' ? 'fa-solid fa-sort-up text-blue-600 dark:text-blue-400' : 'fa-solid fa-sort-down text-blue-600 dark:text-blue-400');
+            const dirText = !isActive ? '정렬 전환 (내림차순/오름차순)' : (logTableSortDir === 'asc' ? '현재 오름차순 (클릭 시 해제)' : '현재 내림차순 (클릭 시 오름차순)');
+            return `
+              <th class="py-3 px-3 whitespace-nowrap" title="${escapeAttr(c.title)}">
+                <div class="inline-flex items-center gap-1.5">
+                  <span title="${escapeAttr(c.title)}">${c.label}</span>
+                  <button type="button" onclick="event.stopPropagation(); cycleLogColumnSort('${c.key}');" title="${escapeAttr(c.title + ' · ' + dirText)}" aria-label="${escapeAttr(c.title + ' 정렬')}" class="p-1 rounded hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition text-xs">
+                    <i class="${iconCls}"></i>
+                  </button>
+                </div>
+              </th>
+            `;
+          }).join('')}
+        </tr>
+      `;
+    }
+
     function renderLogsTab() {
+      renderLogsTableHeader();
       const kw = (document.getElementById('logSearchKeyword').value || '').trim().toLowerCase();
       const reg = document.getElementById('logFilterRegion').value;
       const subReg = document.getElementById('logFilterSubRegion').value;
       const gen = document.getElementById('logFilterGenre').value;
       const fearFilter = document.getElementById('logFilterFear').value;
-      const sortField = document.getElementById('logSortField').value;
-      const dirMul = logSortDir === 'asc' ? 1 : -1;
 
-      let list = allLogs.map(enrichLogWithTheme).filter(item => {
+      const effectiveSortCol = logTableSortCol || document.getElementById('logSortField').value;
+      const effectiveSortDir = logTableSortCol ? logTableSortDir : logSortDir;
+      const dirMul = effectiveSortDir === 'asc' ? 1 : -1;
+
+      let list = allLogs.map((item, rawIdx) => ({
+        ...enrichLogWithTheme(item),
+        _displayPlayNo: item.play_no != null ? Number(item.play_no) : (allLogs.length - rawIdx)
+      })).filter(item => {
         if (reg && reg !== 'ALL' && item._region !== reg) return false;
         if (subReg && subReg !== 'ALL' && item._sub_region !== subReg) return false;
         if (gen && gen !== 'ALL' && item._genre !== gen) return false;
@@ -1884,25 +1998,64 @@
       });
 
       list.sort((a, b) => {
-        if (sortField === 'rating') {
-          const ra = Number(a.satisfaction) || -1;
-          const rb = Number(b.satisfaction) || -1;
+        if (effectiveSortCol === 'rating' || effectiveSortCol === 'satisfaction') {
+          const ra = Number(a.satisfaction) ?? -1;
+          const rb = Number(b.satisfaction) ?? -1;
           if (ra !== rb) return (ra - rb) * dirMul;
           return String(a._theme || '').localeCompare(String(b._theme || ''), 'ko') * dirMul;
         }
-        if (sortField === 'difficulty') {
-          const da = Number(a.perceived_difficulty) || -1;
-          const db = Number(b.perceived_difficulty) || -1;
+        if (effectiveSortCol === 'difficulty' || effectiveSortCol === 'perceived_difficulty') {
+          const da = Number(a.perceived_difficulty) ?? -1;
+          const db = Number(b.perceived_difficulty) ?? -1;
           if (da !== db) return (da - db) * dirMul;
           return String(a._theme || '').localeCompare(String(b._theme || ''), 'ko') * dirMul;
         }
-        if (sortField === 'fear') {
+        if (effectiveSortCol === 'fear') {
           const fa = Number(a.fear) ?? -1;
           const fb = Number(b.fear) ?? -1;
           if (fa !== fb) return (fa - fb) * dirMul;
           return String(a._theme || '').localeCompare(String(b._theme || ''), 'ko') * dirMul;
         }
-        if (sortField === 'open_date') {
+        if (effectiveSortCol === 'play_no') {
+          const pa = Number(a._displayPlayNo) || -1;
+          const pb = Number(b._displayPlayNo) || -1;
+          if (pa !== pb) return (pa - pb) * dirMul;
+          return String(a._theme || '').localeCompare(String(b._theme || ''), 'ko') * dirMul;
+        }
+        if (effectiveSortCol === 'store_name') {
+          return String(a._store || '').localeCompare(String(b._store || ''), 'ko') * dirMul;
+        }
+        if (effectiveSortCol === 'headcount') {
+          const ha = Number(a.headcount) ?? -1;
+          const hb = Number(b.headcount) ?? -1;
+          if (ha !== hb) return (ha - hb) * dirMul;
+          return String(a._theme || '').localeCompare(String(b._theme || ''), 'ko') * dirMul;
+        }
+        if (effectiveSortCol === 'used_hints') {
+          const ua = Number(a.used_hints) ?? -1;
+          const ub = Number(b.used_hints) ?? -1;
+          if (ua !== ub) return (ua - ub) * dirMul;
+          return String(a._theme || '').localeCompare(String(b._theme || ''), 'ko') * dirMul;
+        }
+        if (effectiveSortCol === 'elapsed_time') {
+          const ea = parseElapsedSeconds(a.elapsed_time);
+          const eb = parseElapsedSeconds(b.elapsed_time);
+          if (ea !== eb) return (ea - eb) * dirMul;
+          return String(a._theme || '').localeCompare(String(b._theme || ''), 'ko') * dirMul;
+        }
+        if (effectiveSortCol === 'lock_ratio') {
+          const la = parseLockRatioNum(a.lock_device_ratio);
+          const lb = parseLockRatioNum(b.lock_device_ratio);
+          if (la !== lb) return (la - lb) * dirMul;
+          return String(a._theme || '').localeCompare(String(b._theme || ''), 'ko') * dirMul;
+        }
+        if (effectiveSortCol === 'activity') {
+          const aa = Number(a.activity) ?? -1;
+          const ab = Number(b.activity) ?? -1;
+          if (aa !== ab) return (aa - ab) * dirMul;
+          return String(a._theme || '').localeCompare(String(b._theme || ''), 'ko') * dirMul;
+        }
+        if (effectiveSortCol === 'open_date') {
           const da = a._open_date || '';
           const db = b._open_date || '';
           if (da !== db) return da.localeCompare(db) * dirMul;
@@ -1975,8 +2128,8 @@
           tbody.innerHTML = `<tr><td colspan="12" class="py-8 text-center text-slate-400">표시할 플레이 기록이 없습니다.</td></tr>`;
           return;
         }
-        tbody.innerHTML = list.map((item, idx) => {
-          const playNum = item.play_no != null ? item.play_no : (idx + 1);
+        tbody.innerHTML = list.map((item) => {
+          const playNum = item._displayPlayNo;
           const satStr = formatSatisfaction100(item.satisfaction) ?? '-';
           return `
             <tr onclick="openCombinedDetailModal('${item.id}')" class="hover:bg-blue-50/50 dark:hover:bg-slate-800/50 cursor-pointer transition">
@@ -1988,7 +2141,7 @@
               <td class="py-2.5 px-3 whitespace-nowrap">${escapeAttr(item.elapsed_time || '-')}</td>
               <td class="py-2.5 px-3 font-semibold ${getRatingColorClass(item.satisfaction)} whitespace-nowrap">${escapeAttr(satStr)}</td>
               <td class="py-2.5 px-3 font-semibold ${getDifficultyColorClass(item.perceived_difficulty)} whitespace-nowrap">${item.perceived_difficulty != null ? formatIntLevel(item.perceived_difficulty) : '-'}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap" title="자물쇠:장치 비율">${escapeAttr(item.lock_device_ratio || '-')}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap" title="자물쇠:장치 체감 비중">${escapeAttr(item.lock_device_ratio || '-')}</td>
               <td class="py-2.5 px-3 whitespace-nowrap" title="활동성">${item.activity != null ? formatIntLevel(item.activity) : '-'}</td>
               <td class="py-2.5 px-3 font-semibold ${getFearColorClass(item.fear)} whitespace-nowrap" title="공포도">${item.fear != null ? formatIntLevel(item.fear) : '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap"><button type="button" onclick="event.stopPropagation(); openCombinedDetailModal('${item.id}');" class="text-blue-600 dark:text-blue-400 font-semibold hover:underline">더보기</button></td>
@@ -2788,8 +2941,10 @@
       const avgRating = getThemeAvgRating(t);
       const avgDiff = getThemeAvgDifficulty(t);
       const avgFear = getThemeAvgFear(t);
-      const regionSubText = [t.region, t.sub_region].filter(Boolean).join('·');
+      const regionSubText = [t.region, t.sub_region].filter(Boolean).join(' · ');
       const formattedPrice = formatPriceNumber(t.price_info);
+      const playtimeText = (t.playtime || '').trim();
+      const hasLog = hasPlayLogForTheme(t);
 
       const posterHtml = t.poster_url
         ? `<img src="${escapeAttr(t.poster_url)}" alt="${escapeAttr(t.theme_name)}" class="w-full sm:w-44 rounded-xl border border-slate-200 dark:border-slate-700 object-cover shrink-0 shadow-xs" />`
@@ -2815,6 +2970,10 @@
              <span class="text-sm font-semibold text-slate-400 shrink-0">홈페이지 URL</span>
              <span class="text-sm text-slate-400 whitespace-nowrap">미등록</span>
            </div>`;
+
+      const playLogBtnHtml = hasLog
+        ? `<button type="button" onclick="openPlayLogsForTheme('${t.id}')" class="px-3.5 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-sm font-bold inline-flex items-center gap-1.5 transition"><i class="fa-solid fa-clipboard-check"></i><span>플레이기록 보기</span></button>`
+        : '';
 
       document.getElementById('themeInfoModalContent').innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -2852,11 +3011,17 @@
               <p class="font-bold text-sm">${escapeAttr(t.theme_name || '-')}</p>
             </div>
 
-            <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-3 space-y-1">
-              <span class="block text-xs font-semibold text-slate-400">가격</span>
-              <div class="flex items-center flex-wrap">
-                <span class="font-bold text-sm">${escapeAttr(formattedPrice)}</span>
-                ${priceMemoHoverHtml}
+            <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-3 flex items-center justify-between gap-2 flex-wrap">
+              <div class="space-y-1">
+                <span class="block text-xs font-semibold text-slate-400">가격</span>
+                <div class="flex items-center flex-wrap">
+                  <span class="font-bold text-sm">${escapeAttr(formattedPrice)}</span>
+                  ${priceMemoHoverHtml}
+                </div>
+              </div>
+              <div class="text-right space-y-1">
+                <span class="block text-xs font-semibold text-slate-400">플레이시간</span>
+                <span class="font-bold text-sm text-slate-700 dark:text-slate-200">${escapeAttr(playtimeText || '-')}</span>
               </div>
             </div>
 
@@ -2882,9 +3047,12 @@
           <p class="text-sm whitespace-pre-line leading-relaxed">${escapeAttr(t.synopsis || '등록된 시놉시스가 없습니다.')}</p>
         </div>
 
-        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
-          ${isAdminLoggedIn ? `<button type="button" onclick="closeModal('themeInfoModal'); openThemeModal('${t.id}');" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-sm font-semibold">수정</button>` : ''}
-          <button type="button" onclick="closeModal('themeInfoModal')" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">닫기</button>
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+          <div>${playLogBtnHtml}</div>
+          <div class="flex items-center gap-2 ml-auto">
+            ${isAdminLoggedIn ? `<button type="button" onclick="closeModal('themeInfoModal'); openThemeModal('${t.id}');" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-sm font-semibold">수정</button>` : ''}
+            <button type="button" onclick="closeModal('themeInfoModal')" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">닫기</button>
+          </div>
         </div>
       `;
 
@@ -2901,7 +3069,7 @@
       document.getElementById('posterFileInput').value = '';
       document.getElementById('editThemeRowId').value = editRowId || '';
 
-      const fields = ['region', 'genre', 'rating', 'difficulty', 'fear', 'store_name', 'theme_name', 'open_date', 'closed_date', 'price_info', 'price_memo', 'booking_date', 'homepage_url', 'synopsis'];
+      const fields = ['region', 'genre', 'rating', 'difficulty', 'fear', 'store_name', 'theme_name', 'open_date', 'closed_date', 'price_info', 'playtime', 'price_memo', 'booking_date', 'homepage_url', 'synopsis'];
 
       if (editRowId) {
         const target = allThemes.find(t => String(t.id) === String(editRowId));
@@ -2965,6 +3133,7 @@
           closed_date: closedDate,
           is_closed: !!closedDate,
           price_info: strOrNull(document.getElementById('t_price_info').value),
+          playtime: strOrNull(document.getElementById('t_playtime').value),
           price_memo: strOrNull(document.getElementById('t_price_memo').value),
           synopsis: strOrNull(document.getElementById('t_synopsis').value),
           homepage_url: strOrNull(document.getElementById('t_homepage_url').value),
@@ -3187,6 +3356,7 @@
           '공포도': 1.5,
           '가격': '28,000원',
           '가격메모': '평일 기준 금액',
+          '플레이시간': '60분',
           '시놉시스': '시놉시스 예시',
           '오픈일자': '2025-05-01',
           '폐업일자': '',
