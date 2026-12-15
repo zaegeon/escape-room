@@ -2754,26 +2754,38 @@
 
         let { error } = await execWrite(payload);
 
-        // 만약 DB에 sub_region / open_date / closed_date / is_closed 컬럼이 아직 추가되지 않은 경우 핵심 컬럼으로 폴백 재시도
+        // 만약 DB에 일부 확장 컬럼(sub_region / open_date / closed_date / is_closed / fear 등)이 아직 없는 경우
+        // 존재하는 컬럼만 추려서 재시도하되 fear 컬럼이 있으면 fear 값도 함께 저장
         if (error && (error.code === 'PGRST204' || /column .* does not exist|schema cache/i.test(error.message || ''))) {
-          const fallbackPayload = {
-            poster_url: payload.poster_url,
-            region: payload.region,
-            store_name: payload.store_name,
-            theme_name: payload.theme_name,
-            genre: payload.genre,
-            price_info: payload.price_info,
-            homepage_url: payload.homepage_url,
-            booking_date: payload.booking_date,
-            updated_at: payload.updated_at
-          };
-          const retryRes = await execWrite(fallbackPayload);
-          error = retryRes.error;
-          if (!error) {
-            showToast('저장되었습니다. (세부지역·오픈/폐업일자는 SQL 컬럼 추가 후 반영됩니다)');
-            closeModal('themeModal');
-            await loadAllData();
-            return;
+          const safePayload = { ...payload };
+          const missingColMatch = (error.message || '').match(/'([^']+)' column|column "([^"]+)"/i);
+          const missingCol = missingColMatch ? (missingColMatch[1] || missingColMatch[2]) : '';
+          if (missingCol && missingCol in safePayload) {
+            delete safePayload[missingCol];
+          }
+          const retryRes = await execWrite(safePayload);
+          if (retryRes.error) {
+            const fallbackPayload = {
+              poster_url: payload.poster_url,
+              region: payload.region,
+              store_name: payload.store_name,
+              theme_name: payload.theme_name,
+              genre: payload.genre,
+              price_info: payload.price_info,
+              homepage_url: payload.homepage_url,
+              booking_date: payload.booking_date,
+              updated_at: payload.updated_at
+            };
+            const secondRetry = await execWrite(fallbackPayload);
+            error = secondRetry.error;
+            if (!error) {
+              showToast('저장되었습니다. (DB의 fear 컬럼 추가 후 공포도가 함께 저장됩니다)');
+              closeModal('themeModal');
+              await loadAllData();
+              return;
+            }
+          } else {
+            error = null;
           }
         }
 
