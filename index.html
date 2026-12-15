@@ -40,6 +40,25 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 3px; }
     .dark ::-webkit-scrollbar-thumb { background: #475569; }
+    .hover-tip-wrap { position: relative; display: inline-flex; align-items: center; }
+    .hover-tip-box {
+      position: fixed;
+      z-index: 90;
+      pointer-events: none;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.35;
+      white-space: nowrap;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+    .hover-tip-box.show { opacity: 1; }
   </style>
 </head>
 <body class="min-h-dvh flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-150">
@@ -811,6 +830,9 @@
     </div>
   </div>
 
+  <!-- 전역 마우스 오버 툴팁 팝오버 -->
+  <div id="globalHoverTip" class="hover-tip-box" role="tooltip"></div>
+
   <!-- 알림 토스트 -->
   <div id="toastBanner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-full shadow-lg text-sm font-semibold flex items-center gap-2 bg-slate-900 text-white">
     <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
@@ -910,6 +932,47 @@
     let logSortDir = 'desc';
     let logTableSortCol = null; // null이면 상단 정렬 필터 기준 사용
     let logTableSortDir = 'desc';
+
+    function showGlobalHoverTip(targetEl) {
+      const tipEl = document.getElementById('globalHoverTip');
+      if (!tipEl || !targetEl) return;
+      const msg = targetEl.getAttribute('data-hover-tip');
+      if (!msg) return;
+      tipEl.textContent = msg;
+      tipEl.classList.add('show');
+      const rect = targetEl.getBoundingClientRect();
+      const tipRect = tipEl.getBoundingClientRect();
+      let left = rect.left + (rect.width / 2) - (tipRect.width / 2);
+      left = Math.max(8, Math.min(window.innerWidth - tipRect.width - 8, left));
+      let top = rect.top - tipRect.height - 8;
+      if (top < 8) {
+        top = rect.bottom + 8;
+      }
+      tipEl.style.left = `${Math.round(left)}px`;
+      tipEl.style.top = `${Math.round(top)}px`;
+    }
+
+    function hideGlobalHoverTip() {
+      const tipEl = document.getElementById('globalHoverTip');
+      if (!tipEl) return;
+      tipEl.classList.remove('show');
+    }
+
+    document.addEventListener('mouseover', (e) => {
+      const target = e.target.closest('[data-hover-tip]');
+      if (target) {
+        showGlobalHoverTip(target);
+      }
+    });
+
+    document.addEventListener('mouseout', (e) => {
+      const target = e.target.closest('[data-hover-tip]');
+      if (target && (!e.relatedTarget || !target.contains(e.relatedTarget))) {
+        hideGlobalHoverTip();
+      }
+    });
+
+    document.addEventListener('scroll', hideGlobalHoverTip, true);
 
     function showToast(message, isError = false) {
       const el = document.getElementById('toastBanner');
@@ -1936,9 +1999,9 @@
         { key: 'elapsed_time', label: '걸린 시간', title: '걸린 시간' },
         { key: 'satisfaction', label: '만족도', title: '만족도' },
         { key: 'perceived_difficulty', label: '난이도(체감)', title: '난이도(체감)' },
-        { key: 'lock_ratio', label: '🔒', title: '자물쇠:장치 체감 비중' },
-        { key: 'activity', label: '🏃‍➡️', title: '활동성' },
-        { key: 'fear', label: '👻', title: '공포도' },
+        { key: 'lock_ratio', label: '🔒', title: '자물쇠:장치 체감 비중', hoverTip: '자물쇠:장치 체감 비중' },
+        { key: 'activity', label: '🏃‍➡️', title: '활동성', hoverTip: '활동성' },
+        { key: 'fear', label: '👻', title: '공포도', hoverTip: '공포도' },
         { key: null, label: '더보기', title: '상세 보기' }
       ];
 
@@ -1954,9 +2017,9 @@
               : (logTableSortDir === 'asc' ? 'fa-solid fa-sort-up text-blue-600 dark:text-blue-400' : 'fa-solid fa-sort-down text-blue-600 dark:text-blue-400');
             const dirText = !isActive ? '정렬 전환 (내림차순/오름차순)' : (logTableSortDir === 'asc' ? '현재 오름차순 (클릭 시 해제)' : '현재 내림차순 (클릭 시 오름차순)');
             return `
-              <th class="py-3 px-3 whitespace-nowrap" title="${escapeAttr(c.title)}">
+              <th class="py-3 px-3 whitespace-nowrap" title="${escapeAttr(c.title)}"${c.hoverTip ? ` data-hover-tip="${escapeAttr(c.hoverTip)}"` : ''}>
                 <div class="inline-flex items-center gap-1.5">
-                  <span title="${escapeAttr(c.title)}">${c.label}</span>
+                  <span title="${escapeAttr(c.title)}"${c.hoverTip ? ` data-hover-tip="${escapeAttr(c.hoverTip)}"` : ''}>${c.label}</span>
                   <button type="button" onclick="event.stopPropagation(); cycleLogColumnSort('${c.key}');" title="${escapeAttr(c.title + ' · ' + dirText)}" aria-label="${escapeAttr(c.title + ' 정렬')}" class="p-1 rounded hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition text-xs">
                     <i class="${iconCls}"></i>
                   </button>
@@ -2142,9 +2205,9 @@
               <td class="py-2.5 px-3 whitespace-nowrap">${escapeAttr(item.elapsed_time || '-')}</td>
               <td class="py-2.5 px-3 font-semibold ${getRatingColorClass(item.satisfaction)} whitespace-nowrap">${escapeAttr(satStr)}</td>
               <td class="py-2.5 px-3 font-semibold ${getDifficultyColorClass(item.perceived_difficulty)} whitespace-nowrap">${item.perceived_difficulty != null ? formatIntLevel(item.perceived_difficulty) : '-'}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap" title="자물쇠:장치 체감 비중">${escapeAttr(item.lock_device_ratio || '-')}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap" title="활동성">${item.activity != null ? formatIntLevel(item.activity) : '-'}</td>
-              <td class="py-2.5 px-3 font-semibold ${getFearColorClass(item.fear)} whitespace-nowrap" title="공포도">${item.fear != null ? formatIntLevel(item.fear) : '-'}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap" title="자물쇠:장치 체감 비중" data-hover-tip="자물쇠:장치 체감 비중">${escapeAttr(item.lock_device_ratio || '-')}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap" title="활동성" data-hover-tip="활동성">${item.activity != null ? formatIntLevel(item.activity) : '-'}</td>
+              <td class="py-2.5 px-3 font-semibold ${getFearColorClass(item.fear)} whitespace-nowrap" title="공포도" data-hover-tip="공포도">${item.fear != null ? formatIntLevel(item.fear) : '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap"><button type="button" onclick="event.stopPropagation(); openCombinedDetailModal('${item.id}');" class="text-blue-600 dark:text-blue-400 font-semibold hover:underline">더보기</button></td>
             </tr>
           `;
@@ -2563,13 +2626,17 @@
         if (m) lockFirstNum = Number(m[1]);
       }
 
-      const masterPlaytime = (item._master?.playtime || '').trim();
+      const resolvedMaster = item._master || allThemes.find(t =>
+        String(t.theme_name || '').trim().toLowerCase() === String(item._theme || '').trim().toLowerCase() &&
+        (!item._store || String(t.store_name || '').trim().toLowerCase() === String(item._store || '').trim().toLowerCase())
+      ) || null;
+      const masterPlaytime = (resolvedMaster?.playtime || '').trim();
       const elapsedVal = (item.elapsed_time || '').trim();
       const combinedTimeValue = elapsedVal
         ? (masterPlaytime ? `${elapsedVal} / ${masterPlaytime}` : elapsedVal)
         : (masterPlaytime ? `- / ${masterPlaytime}` : null);
 
-      const masterRatingRaw = item._master?.rating;
+      const masterRatingRaw = resolvedMaster?.rating;
       const masterRatingTimes10 = (masterRatingRaw !== null && masterRatingRaw !== undefined && String(masterRatingRaw).trim() !== '' && !isNaN(Number(masterRatingRaw)))
         ? (() => {
             const v = Math.round(Number(masterRatingRaw) * 10 * 10) / 10;
@@ -2577,12 +2644,12 @@
           })()
         : '-';
 
-      const masterDiffRaw = item._master?.difficulty;
+      const masterDiffRaw = resolvedMaster?.difficulty;
       const masterDiffText = (masterDiffRaw !== null && masterDiffRaw !== undefined && String(masterDiffRaw).trim() !== '' && !isNaN(Number(masterDiffRaw)))
         ? formatIntLevel(masterDiffRaw)
         : '-';
 
-      const masterFearRaw = item._master?.fear;
+      const masterFearRaw = resolvedMaster?.fear;
       const masterFearText = (masterFearRaw !== null && masterFearRaw !== undefined && String(masterFearRaw).trim() !== '' && !isNaN(Number(masterFearRaw)))
         ? formatIntLevel(masterFearRaw)
         : '-';
@@ -2656,7 +2723,7 @@
       const renderCards = (fields) => fields
         .map(f => {
           const hasVal = f.value !== null && f.value !== undefined && String(f.value).trim() !== '';
-          const titleAttr = f.hoverTitle ? ` title="${escapeAttr(f.hoverTitle)}"` : '';
+          const titleAttr = f.hoverTitle ? ` title="${escapeAttr(f.hoverTitle)}" data-hover-tip="${escapeAttr(f.hoverTitle)}"` : '';
           return `
           <div${titleAttr} class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-2.5">
             <span class="block text-xs font-semibold text-slate-400">${f.label}</span>
