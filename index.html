@@ -905,6 +905,13 @@
       return isNaN(n) ? null : n;
     }
 
+    function formatIntLevel(val) {
+      if (val === null || val === undefined || val === '') return '-';
+      const n = Number(val);
+      if (isNaN(n)) return String(val);
+      return String(Math.round(n));
+    }
+
     function strOrNull(val) {
       if (val === undefined || val === null) return null;
       const s = String(val).trim();
@@ -1607,7 +1614,7 @@
                     <span class="font-bold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded">#${orderNum}</span>
                     <div class="flex items-center gap-2 font-semibold">
                       ${t._avgRating != null ? `<span>평점 <strong>${t._avgRating.toFixed(2)}</strong></span>` : '<span>평점 <strong>-</strong></span>'}
-                      ${t._avgDifficulty != null ? `<span>난이도 <strong>${t._avgDifficulty.toFixed(1)}</strong></span>` : '<span>난이도 <strong>-</strong></span>'}
+                      ${t._avgDifficulty != null ? `<span>난이도 <strong>${formatIntLevel(t._avgDifficulty)}</strong></span>` : '<span>난이도 <strong>-</strong></span>'}
                     </div>
                   </div>
 
@@ -1645,7 +1652,7 @@
               <td class="py-2.5 px-3 whitespace-nowrap font-bold cursor-pointer hover:text-blue-600 dark:hover:text-blue-400" onclick="openThemeInfoModal('${t.id}')">${t.theme_name || '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap">${t.genre || '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap font-semibold text-amber-600">${t._avgRating != null ? t._avgRating.toFixed(2) : '-'}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap font-semibold">${t._avgDifficulty != null ? t._avgDifficulty.toFixed(1) : '-'}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap font-semibold">${t._avgDifficulty != null ? formatIntLevel(t._avgDifficulty) : '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap">${isAdminLoggedIn
                 ? `<button type="button" onclick="openThemeModal('${t.id}')" class="text-blue-600 dark:text-blue-400 hover:underline font-semibold mr-2">수정</button><button type="button" onclick="deleteThemeMaster('${t.id}')" class="text-rose-600 dark:text-rose-400 hover:underline font-semibold">삭제</button>`
                 : '<span class="text-slate-400">열람전용</span>'}</td>
@@ -1771,7 +1778,7 @@
 
                   <div class="flex items-center gap-3 text-[11px] text-slate-600 dark:text-slate-300 flex-wrap pt-0.5">
                     ${item.satisfaction != null ? `<span><i class="fa-solid fa-star text-amber-400 mr-0.5"></i>평점 <strong>${Number(item.satisfaction).toFixed(2)}</strong></span>` : ''}
-                    ${item.perceived_difficulty != null ? `<span>체감난이도 <strong>${item.perceived_difficulty}</strong></span>` : ''}
+                    ${item.perceived_difficulty != null ? `<span>체감난이도 <strong>${formatIntLevel(item.perceived_difficulty)}</strong></span>` : ''}
                     ${item.elapsed_time ? `<span>걸린시간 <strong>${item.elapsed_time}</strong></span>` : ''}
                     ${item.used_hints != null ? `<span>힌트 <strong>${item.used_hints}</strong></span>` : ''}
                   </div>
@@ -1800,7 +1807,7 @@
               <td class="py-2.5 px-3 whitespace-nowrap">${item.used_hints ?? '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap">${item.elapsed_time || '-'}</td>
               <td class="py-2.5 px-3 font-semibold text-amber-600 whitespace-nowrap">${item.satisfaction != null ? Number(item.satisfaction).toFixed(2) : '-'}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap">${item.perceived_difficulty ?? '-'}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${item.perceived_difficulty != null ? formatIntLevel(item.perceived_difficulty) : '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap">${item.recommended_headcount || '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap">${item.lock_device_ratio || '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap">${item.activity ?? '-'} / ${item.fear ?? '-'}</td>
@@ -2121,7 +2128,7 @@
         ['힌트개수', item.used_hints != null ? `${item.used_hints}개` : null],
         ['걸린 시간', item.elapsed_time],
         ['평점(만족도)', item.satisfaction != null ? Number(item.satisfaction).toFixed(2) : null],
-        ['난이도(체감)', item.perceived_difficulty],
+        ['난이도(체감)', item.perceived_difficulty != null ? formatIntLevel(item.perceived_difficulty) : null],
         ['인원추천', item.recommended_headcount],
         ['자물쇠:장치 비중', item.lock_device_ratio],
         ['활동성', item.activity],
@@ -2439,15 +2446,15 @@
             ${regionSubText ? `<p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">${escapeAttr(regionSubText)}</p>` : ''}
             <h3 class="font-bold text-xl sm:text-2xl mt-0.5 break-words">${escapeAttr(t.store_name || '')}</h3>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <div class="grid grid-cols-2 gap-1.5">
-              <div class="bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl px-2.5 py-1.5 flex items-center gap-2">
-                <span class="text-[10px] font-semibold text-slate-400">평점</span>
-                <span class="text-xs font-bold text-amber-600 dark:text-amber-400">${avgRating != null ? avgRating.toFixed(2) : '-'}</span>
+          <div class="flex items-center gap-2.5 shrink-0">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-2.5 min-w-[92px] flex flex-col items-center justify-center shadow-2xs">
+                <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">평점</span>
+                <span class="text-base sm:text-lg font-extrabold text-amber-600 dark:text-amber-400 mt-0.5 leading-tight">${avgRating != null ? avgRating.toFixed(2) : '-'}</span>
               </div>
-              <div class="bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl px-2.5 py-1.5 flex items-center gap-2">
-                <span class="text-[10px] font-semibold text-slate-400">난이도</span>
-                <span class="text-xs font-bold">${avgDiff != null ? avgDiff.toFixed(1) : '-'}</span>
+              <div class="bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-2.5 min-w-[92px] flex flex-col items-center justify-center shadow-2xs">
+                <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">난이도</span>
+                <span class="text-base sm:text-lg font-extrabold mt-0.5 leading-tight">${avgDiff != null ? formatIntLevel(avgDiff) : '-'}</span>
               </div>
             </div>
             <button type="button" onclick="closeModal('themeInfoModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"><i class="fa-solid fa-xmark"></i></button>
