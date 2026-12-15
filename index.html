@@ -726,12 +726,23 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
-            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">물혼가</label>
-            <input type="text" id="t_water_solo_price" placeholder="예: 32,000원 또는 불가" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">물혼가 <span class="text-xs font-normal text-slate-400">(물리적 혼방 가능 여부)</span></label>
+            <select id="t_water_solo_price" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm font-semibold">
+              <option value="">- (확인X)</option>
+              <option value="O">O (가능)</option>
+              <option value="X">X (불가능)</option>
+            </select>
           </div>
-          <div>
-            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">혼방가</label>
-            <input type="text" id="t_solo_room_price" placeholder="예: 45,000원 또는 불가" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+          <div class="space-y-1.5">
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">혼방가 <span class="text-xs font-normal text-slate-400">(혼방 가격 유무)</span></label>
+            <select id="t_solo_room_yn" onchange="onSoloRoomYnChange()" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm font-semibold">
+              <option value="">- (미선택 / X)</option>
+              <option value="O">O (있음)</option>
+              <option value="X">X (없음)</option>
+            </select>
+            <div id="soloRoomPriceDetailWrap" class="hidden pt-0.5">
+              <input type="text" id="t_solo_room_price" placeholder="혼방 가격 세부 사항 입력 (예: 45,000원)" class="w-full border border-blue-200 dark:border-blue-800 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+            </div>
           </div>
         </div>
 
@@ -3055,20 +3066,52 @@
 
     function getStoreNameFitClass(storeName) {
       const len = String(storeName || '').trim().length;
-      if (len >= 26) return 'text-sm sm:text-base leading-snug';
-      if (len >= 18) return 'text-base sm:text-lg leading-snug';
-      if (len >= 12) return 'text-lg sm:text-xl leading-tight';
+      if (len >= 24) return 'text-xs sm:text-sm leading-tight';
+      if (len >= 18) return 'text-sm sm:text-base leading-tight';
+      if (len >= 13) return 'text-base sm:text-lg leading-tight';
+      if (len >= 9) return 'text-lg sm:text-xl leading-tight';
       return 'text-xl sm:text-2xl leading-tight';
     }
 
-    function formatSoloPriceStatus(raw) {
+    function formatWaterSoloStatus(raw) {
+      const s = String(raw ?? '').trim().toUpperCase();
+      if (s === 'O' || s === '가능' || s === 'Y' || s === 'TRUE') {
+        return { label: 'O', state: 'yes' };
+      }
+      if (s === 'X' || s === '불가' || s === '불가능' || s === 'N' || s === 'FALSE') {
+        return { label: 'X', state: 'no' };
+      }
+      return { label: '-', state: 'unknown' };
+    }
+
+    function formatSoloRoomStatus(raw) {
       const s = String(raw ?? '').trim();
-      if (!s) return { label: '없음', available: false };
-      if (/^(없음|미등록|불가|x|-)$/i.test(s)) {
-        return { label: '없음', available: false };
+      if (!s || /^(x|없음|불가|미등록|-)$/i.test(s)) {
+        return { label: 'X', hasPrice: false, priceDetail: '' };
+      }
+      if (/^o$/i.test(s)) {
+        return { label: 'O', hasPrice: true, priceDetail: '' };
       }
       const numFormatted = formatPriceNumber(s);
-      return { label: `있음 (${numFormatted})`, available: true };
+      return {
+        label: 'O',
+        hasPrice: true,
+        priceDetail: numFormatted ? (String(numFormatted).endsWith('원') ? String(numFormatted) : `${numFormatted}원`) : s
+      };
+    }
+
+    function onSoloRoomYnChange(presetDetail = '') {
+      const ynSel = document.getElementById('t_solo_room_yn');
+      const wrap = document.getElementById('soloRoomPriceDetailWrap');
+      const priceInput = document.getElementById('t_solo_room_price');
+      if (!ynSel || !wrap || !priceInput) return;
+      const isYes = ynSel.value === 'O';
+      wrap.classList.toggle('hidden', !isYes);
+      if (isYes) {
+        if (presetDetail) priceInput.value = presetDetail;
+      } else {
+        priceInput.value = '';
+      }
     }
 
     function openThemeInfoModal(rowId) {
@@ -3082,8 +3125,8 @@
       const formattedPrice = formatPriceNumber(t.price_info);
       const playtimeText = (t.playtime || '').trim();
       const storeNameCls = getStoreNameFitClass(t.store_name);
-      const waterSoloStatus = formatSoloPriceStatus(t.water_solo_price);
-      const soloRoomStatus = formatSoloPriceStatus(t.solo_room_price);
+      const waterSoloStatus = formatWaterSoloStatus(t.water_solo_price);
+      const soloRoomStatus = formatSoloRoomStatus(t.solo_room_price);
       const hasLog = hasPlayLogForTheme(t);
 
       const posterHtml = t.poster_url
@@ -3118,7 +3161,7 @@
           <div class="flex items-start justify-between gap-2 min-w-0 flex-1">
             <div class="min-w-0 flex-1">
               ${regionSubText ? `<p class="text-sm font-medium text-slate-500 dark:text-slate-400 break-words">${escapeAttr(regionSubText)}</p>` : ''}
-              <h3 class="font-bold ${storeNameCls} mt-0.5 break-words">${escapeAttr(t.store_name || '')}</h3>
+              <h3 data-hover-tip="${escapeAttr(t.store_name || '')}" class="font-bold ${storeNameCls} mt-0.5 whitespace-nowrap overflow-hidden text-ellipsis leading-tight">${escapeAttr(t.store_name || '')}</h3>
             </div>
             <button type="button" onclick="closeModal('themeInfoModal')" class="sm:hidden w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"><i class="fa-solid fa-xmark text-base"></i></button>
           </div>
@@ -3167,11 +3210,14 @@
             <div class="grid grid-cols-2 gap-2.5">
               <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-2.5 space-y-1">
                 <span class="block text-xs font-semibold text-slate-400">물혼가 유무</span>
-                <span class="inline-block font-bold text-sm ${waterSoloStatus.available ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-400'}">${escapeAttr(waterSoloStatus.label)}</span>
+                <span class="inline-block font-bold text-sm ${waterSoloStatus.state === 'yes' ? 'text-emerald-700 dark:text-emerald-300' : (waterSoloStatus.state === 'no' ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400')}">${escapeAttr(waterSoloStatus.label)}</span>
               </div>
               <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-2.5 space-y-1">
                 <span class="block text-xs font-semibold text-slate-400">혼방가 유무</span>
-                <span class="inline-block font-bold text-sm ${soloRoomStatus.available ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-400'}">${escapeAttr(soloRoomStatus.label)}</span>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="inline-block font-bold text-sm ${soloRoomStatus.hasPrice ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-400'}">${escapeAttr(soloRoomStatus.label)}</span>
+                  ${soloRoomStatus.priceDetail ? `<span class="text-xs font-semibold text-slate-600 dark:text-slate-300">(${escapeAttr(soloRoomStatus.priceDetail)})</span>` : ''}
+                </div>
               </div>
             </div>
 
@@ -3229,6 +3275,14 @@
           const el = document.getElementById(`t_${col}`);
           if (el) el.value = target[col] ?? '';
         });
+        const wsStatus = formatWaterSoloStatus(target.water_solo_price);
+        const wsEl = document.getElementById('t_water_solo_price');
+        if (wsEl) wsEl.value = wsStatus.state === 'yes' ? 'O' : (wsStatus.state === 'no' ? 'X' : '');
+
+        const srStatus = formatSoloRoomStatus(target.solo_room_price);
+        const srYnEl = document.getElementById('t_solo_room_yn');
+        if (srYnEl) srYnEl.value = srStatus.hasPrice ? 'O' : 'X';
+        onSoloRoomYnChange(srStatus.hasPrice ? (target.solo_room_price || '') : '');
         if (document.getElementById('t_fear') && (target.fear === null || target.fear === undefined)) {
           const linkedFear = allLogs.find(l => String(l.theme_code ?? '').trim() === String(target.theme_code ?? '').trim() && l.fear != null)?.fear;
           if (linkedFear != null) document.getElementById('t_fear').value = linkedFear;
@@ -3248,6 +3302,11 @@
           const el = document.getElementById(`t_${col}`);
           if (el) el.value = '';
         });
+        const wsEl = document.getElementById('t_water_solo_price');
+        if (wsEl) wsEl.value = '';
+        const srYnEl = document.getElementById('t_solo_room_yn');
+        if (srYnEl) srYnEl.value = '';
+        onSoloRoomYnChange('');
         onModalRegionChange('');
         clearPosterSelection();
       }
@@ -3285,7 +3344,9 @@
           price_info: strOrNull(document.getElementById('t_price_info').value),
           playtime: strOrNull(document.getElementById('t_playtime').value),
           water_solo_price: strOrNull(document.getElementById('t_water_solo_price').value),
-          solo_room_price: strOrNull(document.getElementById('t_solo_room_price').value),
+          solo_room_price: document.getElementById('t_solo_room_yn').value === 'O'
+            ? (strOrNull(document.getElementById('t_solo_room_price').value) || 'O')
+            : null,
           price_memo: strOrNull(document.getElementById('t_price_memo').value),
           synopsis: strOrNull(document.getElementById('t_synopsis').value),
           homepage_url: strOrNull(document.getElementById('t_homepage_url').value),
