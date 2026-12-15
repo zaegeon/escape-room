@@ -1991,7 +1991,7 @@
       if (!thead) return;
 
       const columns = [
-        { key: 'play_no', label: '플레이번호', title: '플레이번호' },
+        { key: 'play_no', label: 'No.', title: '플레이번호' },
         { key: 'store_name', label: '매장', title: '매장' },
         { key: 'theme_name', label: '테마명', title: '테마명' },
         { key: 'headcount', label: '인원', title: '인원' },
@@ -2002,7 +2002,7 @@
         { key: 'lock_ratio', label: '🔒', title: '자물쇠:장치 체감 비중', hoverTip: '자물쇠:장치 체감 비중' },
         { key: 'activity', label: '🏃‍➡️', title: '활동성', hoverTip: '활동성' },
         { key: 'fear', label: '👻', title: '공포도', hoverTip: '공포도' },
-        { key: null, label: '더보기', title: '상세 보기' }
+        { key: null, label: '', title: '상세 보기' }
       ];
 
       thead.innerHTML = `
@@ -2669,14 +2669,14 @@
           label: '💯 만족도',
           value: sat100Str,
           colorCls: getRatingColorClass(item.satisfaction),
-          hoverTitle: `테마 평점×10: ${masterRatingTimes10}`,
+          hoverTitle: `코방 평점: ${masterRatingTimes10}`,
           eqHtml: satSegments != null ? renderEqualizerBar(satSegments, 'bg-blue-500 dark:bg-blue-400') : ''
         },
         {
           label: '🕵️ 난이도',
           value: item.perceived_difficulty != null ? formatIntLevel(item.perceived_difficulty) : null,
           colorCls: getDifficultyColorClass(item.perceived_difficulty),
-          hoverTitle: `테마 난이도: ${masterDiffText}`,
+          hoverTitle: `코방 난이도: ${masterDiffText}`,
           eqHtml: item.perceived_difficulty != null ? renderEqualizerBar(item.perceived_difficulty, 'bg-rose-500 dark:bg-rose-400') : ''
         },
 
@@ -2696,7 +2696,7 @@
           label: '👻 공포도',
           value: item.fear != null ? formatIntLevel(item.fear) : null,
           colorCls: getFearColorClass(item.fear),
-          hoverTitle: `테마 공포도: ${masterFearText}`,
+          hoverTitle: `코방 공포도: ${masterFearText}`,
           eqHtml: item.fear != null ? renderEqualizerBar(item.fear, 'bg-red-500 dark:bg-red-400') : ''
         },
 
