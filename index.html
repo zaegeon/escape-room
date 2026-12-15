@@ -2332,15 +2332,13 @@
       }
     }
 
-    function renderEqualizerBar(rawVal, maxVal, colorCls, barFillCls) {
-      if (rawVal === null || rawVal === undefined || rawVal === '') return '';
-      const n = Number(rawVal);
-      if (isNaN(n)) return '';
-      const pct = Math.max(0, Math.min(100, (n / maxVal) * 100));
+    function renderEqualizerBar(activeCount, barFillCls) {
+      if (activeCount === null || activeCount === undefined || isNaN(Number(activeCount))) return '';
       const segments = 10;
-      const activeSegments = Math.round((pct / 100) * segments);
+      const clamped = Math.max(0, Math.min(segments, Math.round(Number(activeCount))));
+      const pct = (clamped / segments) * 100;
       const segHtml = Array.from({ length: segments }, (_, idx) => {
-        const on = idx < activeSegments;
+        const on = idx < clamped;
         return `<span class="h-2.5 flex-1 rounded-xs transition-all ${on ? barFillCls : 'bg-slate-200 dark:bg-slate-700/80'}"></span>`;
       }).join('');
       return `
@@ -2351,6 +2349,30 @@
           </div>
         </div>
       `;
+    }
+
+    function getSatisfactionBadge(satNum) {
+      if (satNum === null || satNum === undefined || isNaN(Number(satNum))) return null;
+      const s = Number(satNum);
+      if (s > 95) {
+        return { label: '😍인생테마', cls: 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-950/80 dark:text-rose-200 dark:border-rose-800' };
+      }
+      if (s > 90) {
+        return { label: '🌸꽃길', cls: 'bg-pink-100 text-pink-800 border-pink-200 dark:bg-pink-950/80 dark:text-pink-200 dark:border-pink-800' };
+      }
+      if (s > 80) {
+        return { label: '🏵️풀꽃길', cls: 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/80 dark:text-amber-200 dark:border-amber-800' };
+      }
+      if (s > 70) {
+        return { label: '🌿풀길', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/80 dark:text-emerald-200 dark:border-emerald-800' };
+      }
+      if (s > 60) {
+        return { label: '🟩흙풀길', cls: 'bg-lime-100 text-lime-800 border-lime-200 dark:bg-lime-950/80 dark:text-lime-200 dark:border-lime-800' };
+      }
+      if (s > 50) {
+        return { label: '🤔흙?길', cls: 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-950/80 dark:text-orange-200 dark:border-orange-800' };
+      }
+      return { label: '💩흙길', cls: 'bg-stone-200 text-stone-800 border-stone-300 dark:bg-stone-800 dark:text-stone-200 dark:border-stone-700' };
     }
 
     function openCombinedDetailModal(logId) {
@@ -2377,71 +2399,94 @@
       const satNum = item.satisfaction != null && !isNaN(Number(item.satisfaction))
         ? (Number(item.satisfaction) <= 10 ? Number(item.satisfaction) * 10 : Number(item.satisfaction))
         : null;
+      const satSegments = satNum != null ? Math.round(satNum / 10) : null;
+      const satBadge = getSatisfactionBadge(satNum);
 
+      // 자물쇠:장치 비중 앞 숫자 추출 (0~10점 기준)
+      let lockFirstNum = null;
+      if (item.lock_device_ratio !== null && item.lock_device_ratio !== undefined && String(item.lock_device_ratio).trim() !== '') {
+        const m = String(item.lock_device_ratio).trim().match(/^(\d+(?:\.\d+)?)/);
+        if (m) lockFirstNum = Number(m[1]);
+      }
+
+      // 2. 순서 조정:
+      // Row 1: 인원 / 힌트개수 / 시간
+      // Row 2: 인원추 / 만족도 / 난이도
+      // Row 3: 자물쇠:장치 비중 / 활동성 / 공포도
+      // Row 4: 문제만족도 / 스토리 / 인테리어
       const logFields = [
-        { label: '플레이일자', value: playedDateStr, colorCls: '' },
         { label: '인원', value: item.headcount != null ? `${item.headcount}명` : null, colorCls: '' },
         { label: '힌트개수', value: item.used_hints != null ? `${item.used_hints}개` : null, colorCls: '' },
         { label: '시간', value: item.elapsed_time, colorCls: '' },
+
+        { label: '👨‍👩‍👧‍👦 인원추', value: item.recommended_headcount, colorCls: '' },
         {
           label: '💯 만족도',
           value: sat100Str,
           colorCls: getRatingColorClass(item.satisfaction),
-          eqHtml: satNum != null ? renderEqualizerBar(satNum, 100, getRatingColorClass(item.satisfaction), 'bg-blue-500 dark:bg-blue-400') : ''
+          eqHtml: satSegments != null ? renderEqualizerBar(satSegments, 'bg-blue-500 dark:bg-blue-400') : ''
         },
         {
-          label: '🕵️ 난이도(체감)',
+          label: '🕵️ 난이도',
           value: item.perceived_difficulty != null ? formatIntLevel(item.perceived_difficulty) : null,
           colorCls: getDifficultyColorClass(item.perceived_difficulty),
-          eqHtml: item.perceived_difficulty != null ? renderEqualizerBar(item.perceived_difficulty, 10, getDifficultyColorClass(item.perceived_difficulty), 'bg-rose-500 dark:bg-rose-400') : ''
+          eqHtml: item.perceived_difficulty != null ? renderEqualizerBar(item.perceived_difficulty, 'bg-rose-500 dark:bg-rose-400') : ''
         },
-        { label: '👨‍👩‍👧‍👦 인원추', value: item.recommended_headcount, colorCls: '' },
-        { label: '🔒 자물쇠:장치 비중', value: item.lock_device_ratio, colorCls: '' },
+
+        {
+          label: '🔒 자물쇠:장치 비중',
+          value: item.lock_device_ratio,
+          colorCls: '',
+          eqHtml: lockFirstNum != null ? renderEqualizerBar(lockFirstNum, 'bg-indigo-500 dark:bg-indigo-400') : ''
+        },
         {
           label: '🏃‍➡️ 활동성',
           value: item.activity != null ? formatIntLevel(item.activity) : null,
           colorCls: '',
-          eqHtml: item.activity != null ? renderEqualizerBar(item.activity, 5, '', 'bg-emerald-500 dark:bg-emerald-400') : ''
+          eqHtml: item.activity != null ? renderEqualizerBar(item.activity, 'bg-emerald-500 dark:bg-emerald-400') : ''
         },
         {
           label: '👻 공포도',
           value: item.fear != null ? formatIntLevel(item.fear) : null,
           colorCls: getFearColorClass(item.fear),
-          eqHtml: item.fear != null ? renderEqualizerBar(item.fear, 5, getFearColorClass(item.fear), 'bg-red-500 dark:bg-red-400') : ''
+          eqHtml: item.fear != null ? renderEqualizerBar(item.fear, 'bg-red-500 dark:bg-red-400') : ''
         },
+
         {
           label: '😊 문제만족도',
           value: item.puzzle_satisfaction != null ? formatIntLevel(item.puzzle_satisfaction) : null,
           colorCls: '',
-          eqHtml: item.puzzle_satisfaction != null ? renderEqualizerBar(item.puzzle_satisfaction, 5, '', 'bg-amber-500 dark:bg-amber-400') : ''
+          eqHtml: item.puzzle_satisfaction != null ? renderEqualizerBar(item.puzzle_satisfaction, 'bg-amber-500 dark:bg-amber-400') : ''
         },
         {
           label: '📖 스토리',
           value: item.story != null ? formatIntLevel(item.story) : null,
           colorCls: '',
-          eqHtml: item.story != null ? renderEqualizerBar(item.story, 5, '', 'bg-purple-500 dark:bg-purple-400') : ''
+          eqHtml: item.story != null ? renderEqualizerBar(item.story, 'bg-purple-500 dark:bg-purple-400') : ''
         },
         {
           label: '🏞️ 인테리어',
           value: item.interior != null ? formatIntLevel(item.interior) : null,
           colorCls: '',
-          eqHtml: item.interior != null ? renderEqualizerBar(item.interior, 5, '', 'bg-cyan-500 dark:bg-cyan-400') : ''
+          eqHtml: item.interior != null ? renderEqualizerBar(item.interior, 'bg-cyan-500 dark:bg-cyan-400') : ''
         }
       ];
 
       const renderCards = (fields) => fields
-        .filter(f => f.value !== null && f.value !== undefined && String(f.value).trim() !== '')
-        .map(f => `
+        .map(f => {
+          const hasVal = f.value !== null && f.value !== undefined && String(f.value).trim() !== '';
+          return `
           <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-2.5">
             <span class="block text-xs font-semibold text-slate-400">${f.label}</span>
-            <span class="block text-sm font-bold ${f.colorCls} mt-0.5 break-words">${escapeAttr(f.value)}</span>
-            ${f.eqHtml || ''}
+            <span class="block text-sm font-bold ${hasVal ? f.colorCls : 'text-slate-400'} mt-0.5 break-words">${hasVal ? escapeAttr(f.value) : '-'}</span>
+            ${hasVal ? (f.eqHtml || '') : ''}
           </div>
-        `).join('');
+        `;
+        }).join('');
 
       const infoTabLinkHtml = `
         <button type="button" onclick="openThemeInfoByStoreOrCode('${escapeAttr(item.theme_code ?? '')}', '${escapeAttr(item._store)}', '${escapeAttr(item._theme)}')" class="w-full py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition">
-          <i class="fa-solid fa-up-right-from-square"></i><span>[정보]탭</span>
+          <i class="fa-solid fa-up-right-from-square"></i><span>[정보]</span>
         </button>
       `;
 
@@ -2457,32 +2502,50 @@
 
       const regionSub = [item._region, item._sub_region && item._sub_region !== '전체' ? item._sub_region : ''].filter(Boolean).join(' · ');
 
+      const playedDateBoxHtml = playedDateStr
+        ? `<div class="bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 flex flex-col items-end justify-center shrink-0">
+             <span class="text-[11px] font-semibold text-slate-400 leading-tight">플레이 일자</span>
+             <span class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 mt-0.5 leading-tight">${escapeAttr(playedDateStr)}</span>
+           </div>`
+        : '';
+
+      const satTagHtml = satBadge
+        ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-extrabold border ${satBadge.cls} shrink-0">${satBadge.label}</span>`
+        : '';
+
       document.getElementById('detailModalContent').innerHTML = `
         <div class="flex items-start justify-between gap-3 pb-2.5 border-b border-slate-100 dark:border-slate-800">
-          <div class="flex items-start gap-3 min-w-0">
+          <div class="flex items-start gap-3 min-w-0 flex-1">
             <span class="text-2xl sm:text-3xl font-black text-blue-600 dark:text-blue-400 leading-none shrink-0 pt-0.5">#${escapeAttr(playNumber)}</span>
-            <div class="min-w-0">
+            <div class="min-w-0 flex-1">
               <p class="text-sm font-medium text-slate-500 dark:text-slate-400 truncate">${escapeAttr(item._store)} ${regionSub ? '· ' + escapeAttr(regionSub) : ''}</p>
-              <h3 class="font-bold text-lg sm:text-xl mt-0.5 break-words">${escapeAttr(item._theme)}</h3>
+              <div class="flex items-center gap-2 flex-wrap mt-0.5">
+                <h3 class="font-bold text-lg sm:text-xl break-words">${escapeAttr(item._theme)}</h3>
+                ${satTagHtml}
+              </div>
             </div>
           </div>
-          <button type="button" onclick="closeModal('detailModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+          <div class="flex items-center gap-2 shrink-0">
+            ${playedDateBoxHtml}
+            <button type="button" onclick="closeModal('detailModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+          </div>
         </div>
 
-        <div class="flex flex-col sm:flex-row gap-4">
-          ${posterBlock}
-          <div class="flex-1 space-y-3 min-w-0">
-            <div>
+        <div class="space-y-3">
+          <div class="flex flex-col sm:flex-row gap-4">
+            ${posterBlock}
+            <div class="flex-1 min-w-0">
               <p class="text-sm font-bold text-blue-700 dark:text-blue-400 mb-1.5">플레이 기록 정보</p>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${renderCards(logFields)}</div>
             </div>
-            ${item.one_line_review ? `
-              <div class="bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 rounded-xl p-3 space-y-1">
-                <span class="block text-sm font-bold text-amber-800 dark:text-amber-300">한줄평</span>
-                <p class="text-sm whitespace-pre-line leading-relaxed">${escapeAttr(item.one_line_review)}</p>
-              </div>
-            ` : ''}
           </div>
+
+          ${item.one_line_review ? `
+            <div class="w-full bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 rounded-xl p-3.5 space-y-1">
+              <span class="block text-sm font-bold text-amber-800 dark:text-amber-300">한줄평</span>
+              <p class="text-sm whitespace-pre-line leading-relaxed">${escapeAttr(item.one_line_review)}</p>
+            </div>
+          ` : ''}
         </div>
 
         <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2 flex-wrap">
