@@ -156,32 +156,37 @@
           </div>
 
           <div class="flex items-center gap-2 flex-wrap">
-            <!-- 5. 영업 상태 필터: 전체 / 영업중 / 미운영 -->
+            <!-- 5. 영업 상태 필터: 기본 표기 '상태', 목록 최상단 '전체' -->
             <select id="themeFilterStatus" onchange="renderThemesTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800">
+              <option value="" selected hidden>상태</option>
               <option value="all">전체</option>
               <option value="active">영업중</option>
               <option value="closed">미운영</option>
             </select>
 
-            <!-- 6. 지역 필터 -->
+            <!-- 6. 지역 필터: 기본 표기 '지역', 목록 최상단 '전체' -->
             <select id="themeFilterRegion" onchange="onFilterRegionChange('theme')" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800">
-              <option value="">전체 지역</option>
+              <option value="" selected hidden>지역</option>
+              <option value="ALL">전체</option>
             </select>
 
-            <!-- 7. 세부지역 필터 -->
-            <select id="themeFilterSubRegion" onchange="renderThemesTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800">
-              <option value="">전체 세부지역</option>
+            <!-- 7. 세부지역 필터: 지역 선택 후 활성화, 기본 표기 '세부지역', 목록 최상단 '전체' -->
+            <select id="themeFilterSubRegion" onchange="renderThemesTab()" disabled title="지역을 먼저 선택해 주세요" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed">
+              <option value="" selected hidden>세부지역</option>
+              <option value="ALL">전체</option>
             </select>
 
-            <!-- 8. 장르 필터 -->
+            <!-- 8. 장르 필터: 기본 표기 '장르', 목록 최상단 '전체' -->
             <select id="themeFilterGenre" onchange="renderThemesTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800">
-              <option value="">전체 장르</option>
+              <option value="" selected hidden>장르</option>
+              <option value="ALL">전체</option>
             </select>
 
-            <!-- 9. 정렬 필터 (평점 / 오픈일자 / 테마명) + 오름차순/내림차순 버튼 -->
+            <!-- 9. 정렬 필터 (평점 / 난이도 / 오픈일자 / 테마명) + 오름차순/내림차순 버튼 -->
             <div class="inline-flex items-center gap-1">
               <select id="themeSortField" onchange="renderThemesTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800">
                 <option value="rating">평점</option>
+                <option value="difficulty">난이도</option>
                 <option value="open_date">오픈일자</option>
                 <option value="theme_name">테마명</option>
               </select>
@@ -277,21 +282,25 @@
 
           <div class="flex items-center gap-2 flex-wrap">
             <select id="logFilterRegion" onchange="onFilterRegionChange('log')" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800">
-              <option value="">전체 지역</option>
+              <option value="" selected hidden>지역</option>
+              <option value="ALL">전체</option>
             </select>
 
-            <select id="logFilterSubRegion" onchange="renderLogsTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800">
-              <option value="">전체 세부지역</option>
+            <select id="logFilterSubRegion" onchange="renderLogsTab()" disabled title="지역을 먼저 선택해 주세요" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed">
+              <option value="" selected hidden>세부지역</option>
+              <option value="ALL">전체</option>
             </select>
 
             <select id="logFilterGenre" onchange="renderLogsTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800">
-              <option value="">전체 장르</option>
+              <option value="" selected hidden>장르</option>
+              <option value="ALL">전체</option>
             </select>
 
-            <!-- 9. 정렬 필터 (평점 / 오픈일자 / 테마명) + 오름차순/내림차순 버튼 -->
+            <!-- 9. 정렬 필터 (평점 / 난이도 / 오픈일자 / 테마명) + 오름차순/내림차순 버튼 -->
             <div class="inline-flex items-center gap-1">
               <select id="logSortField" onchange="renderLogsTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800">
                 <option value="rating">평점</option>
+                <option value="difficulty">난이도</option>
                 <option value="open_date">오픈일자</option>
                 <option value="theme_name">테마명</option>
               </select>
@@ -607,8 +616,8 @@
           </div>
           <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">세부지역</label>
-            <select id="t_sub_region" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs">
-              <option value="">세부지역 선택</option>
+            <select id="t_sub_region" disabled title="지역을 먼저 선택해 주세요" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs disabled:opacity-50 disabled:cursor-not-allowed">
+              <option value="">세부지역 선택 (지역 먼저 선택)</option>
             </select>
           </div>
           <div>
@@ -1170,6 +1179,15 @@
       return nums.reduce((a, b) => a + b, 0) / nums.length;
     }
 
+    function getThemeAvgDifficulty(theme) {
+      if (!theme || theme.theme_code === null || theme.theme_code === undefined) return null;
+      const key = String(theme.theme_code).trim();
+      const matched = allLogs.filter(l => String(l.theme_code ?? '').trim() === key);
+      const nums = matched.map(l => Number(l.perceived_difficulty)).filter(n => !isNaN(n) && n > 0);
+      if (nums.length === 0) return null;
+      return nums.reduce((a, b) => a + b, 0) / nums.length;
+    }
+
     function enrichLogWithTheme(log) {
       const master = getThemeByCode(log.theme_code);
       return {
@@ -1244,7 +1262,7 @@
       renderNewsTab();
     }
 
-    // 6~8. 지역, 세부지역, 장르 드롭다운 초기화
+    // 6~8. 지역, 세부지역, 장르 드롭다운 초기화 (디폴트 레이블: 상태/지역/세부지역/장르, 목록 최상단: 전체)
     function populateFilterDropdowns() {
       const regions = Array.from(new Set([
         ...REGION_LIST,
@@ -1259,8 +1277,10 @@
       ['logFilterRegion', 'themeFilterRegion'].forEach(id => {
         const sel = document.getElementById(id);
         const prev = sel.value;
-        sel.innerHTML = `<option value="">전체 지역</option>` + regions.map(r => `<option value="${r}">${r}</option>`).join('');
-        if (regions.includes(prev)) sel.value = prev;
+        sel.innerHTML = `<option value="" selected hidden>지역</option><option value="ALL">전체</option>` +
+          regions.map(r => `<option value="${r}">${r}</option>`).join('');
+        if (prev === 'ALL' || regions.includes(prev)) sel.value = prev;
+        else sel.value = '';
       });
 
       const modalRegionSel = document.getElementById('t_region');
@@ -1273,8 +1293,10 @@
       ['logFilterGenre', 'themeFilterGenre'].forEach(id => {
         const sel = document.getElementById(id);
         const prev = sel.value;
-        sel.innerHTML = `<option value="">전체 장르</option>` + genres.map(g => `<option value="${g}">${g}</option>`).join('');
-        if (genres.includes(prev)) sel.value = prev;
+        sel.innerHTML = `<option value="" selected hidden>장르</option><option value="ALL">전체</option>` +
+          genres.map(g => `<option value="${g}">${g}</option>`).join('');
+        if (prev === 'ALL' || genres.includes(prev)) sel.value = prev;
+        else sel.value = '';
       });
 
       const modalGenreSel = document.getElementById('t_genre');
@@ -1293,18 +1315,26 @@
       if (!subSel) return;
       const prev = subSel.value;
 
-      let subs = [];
-      if (selectedRegion && REGION_SUBREGIONS[selectedRegion]) {
-        subs = [...REGION_SUBREGIONS[selectedRegion]];
-      } else if (!selectedRegion) {
-        const allSubSet = new Set();
-        Object.values(REGION_SUBREGIONS).forEach(arr => arr.forEach(s => { if (s !== '전체') allSubSet.add(s); }));
-        allThemes.forEach(t => { if (t.sub_region && t.sub_region !== '전체') allSubSet.add(t.sub_region.trim()); });
-        subs = Array.from(allSubSet);
+      const hasSpecificRegion = !!(selectedRegion && selectedRegion !== 'ALL');
+      if (!hasSpecificRegion) {
+        subSel.disabled = true;
+        subSel.innerHTML = `<option value="" selected hidden>세부지역</option><option value="ALL">전체</option>`;
+        subSel.value = '';
+        return;
       }
 
-      subSel.innerHTML = `<option value="">전체 세부지역</option>` + subs.map(s => `<option value="${s}">${s}</option>`).join('');
-      if (subs.includes(prev)) subSel.value = prev;
+      subSel.disabled = false;
+      const subs = REGION_SUBREGIONS[selectedRegion] ? [...REGION_SUBREGIONS[selectedRegion]] : [];
+      allThemes.forEach(t => {
+        if ((t.region || '').trim() === selectedRegion && t.sub_region && !subs.includes(t.sub_region.trim())) {
+          subs.push(t.sub_region.trim());
+        }
+      });
+
+      subSel.innerHTML = `<option value="" selected hidden>세부지역</option><option value="ALL">전체</option>` +
+        subs.map(s => `<option value="${s}">${s}</option>`).join('');
+      if (prev === 'ALL' || subs.includes(prev)) subSel.value = prev;
+      else subSel.value = '';
     }
 
     function onFilterRegionChange(prefix) {
@@ -1319,7 +1349,15 @@
       const subSel = document.getElementById('t_sub_region');
       if (!subSel) return;
 
-      const subs = (reg && REGION_SUBREGIONS[reg]) ? [...REGION_SUBREGIONS[reg]] : [];
+      if (!reg) {
+        subSel.disabled = true;
+        subSel.innerHTML = `<option value="">세부지역 선택 (지역 먼저 선택)</option>`;
+        subSel.value = '';
+        return;
+      }
+
+      subSel.disabled = false;
+      const subs = REGION_SUBREGIONS[reg] ? [...REGION_SUBREGIONS[reg]] : [];
       if (presetSubRegion && !subs.includes(presetSubRegion)) {
         subs.push(presetSubRegion);
       }
@@ -1428,10 +1466,9 @@
 
     function resetThemeFilters() {
       document.getElementById('themeSearchKeyword').value = '';
-      document.getElementById('themeFilterStatus').value = 'all';
+      document.getElementById('themeFilterStatus').value = '';
       document.getElementById('themeFilterRegion').value = '';
       updateSubRegionFilterOptions('theme', '');
-      document.getElementById('themeFilterSubRegion').value = '';
       document.getElementById('themeFilterGenre').value = '';
       document.getElementById('themeSortField').value = 'rating';
       themeSortDir = 'desc';
@@ -1450,14 +1487,15 @@
 
       let list = allThemes.map(t => ({
         ...t,
-        _avgRating: getThemeAvgRating(t)
+        _avgRating: getThemeAvgRating(t),
+        _avgDifficulty: getThemeAvgDifficulty(t)
       })).filter(t => {
         const closed = isThemeClosed(t);
         if (statusFilter === 'closed' && !closed) return false;
         if (statusFilter === 'active' && closed) return false;
-        if (reg && (t.region || '').trim() !== reg) return false;
-        if (subReg && (t.sub_region || '').trim() !== subReg) return false;
-        if (gen && (t.genre || '').trim() !== gen) return false;
+        if (reg && reg !== 'ALL' && (t.region || '').trim() !== reg) return false;
+        if (subReg && subReg !== 'ALL' && (t.sub_region || '').trim() !== subReg) return false;
+        if (gen && gen !== 'ALL' && (t.genre || '').trim() !== gen) return false;
         if (kw) {
           const hay = [t.region, t.sub_region, t.store_name, t.theme_name, t.genre, t.price_info, t.open_date, t.closed_date].join(' ').toLowerCase();
           if (!hay.includes(kw)) return false;
@@ -1470,13 +1508,19 @@
           const ra = a._avgRating ?? -1;
           const rb = b._avgRating ?? -1;
           if (ra !== rb) return (ra - rb) * dirMul;
-          return String(a.theme_name || '').localeCompare(String(b.theme_name || '')) * dirMul;
+          return String(a.theme_name || '').localeCompare(String(b.theme_name || ''), 'ko') * dirMul;
+        }
+        if (sortField === 'difficulty') {
+          const da = a._avgDifficulty ?? -1;
+          const db = b._avgDifficulty ?? -1;
+          if (da !== db) return (da - db) * dirMul;
+          return String(a.theme_name || '').localeCompare(String(b.theme_name || ''), 'ko') * dirMul;
         }
         if (sortField === 'open_date') {
           const da = a.open_date || '';
           const db = b.open_date || '';
           if (da !== db) return da.localeCompare(db) * dirMul;
-          return String(a.theme_name || '').localeCompare(String(b.theme_name || '')) * dirMul;
+          return String(a.theme_name || '').localeCompare(String(b.theme_name || ''), 'ko') * dirMul;
         }
         return String(a.theme_name || '').localeCompare(String(b.theme_name || ''), 'ko') * dirMul;
       });
@@ -1601,7 +1645,6 @@
       document.getElementById('logSearchKeyword').value = '';
       document.getElementById('logFilterRegion').value = '';
       updateSubRegionFilterOptions('log', '');
-      document.getElementById('logFilterSubRegion').value = '';
       document.getElementById('logFilterGenre').value = '';
       document.getElementById('logSortField').value = 'rating';
       logSortDir = 'desc';
@@ -1618,9 +1661,9 @@
       const dirMul = logSortDir === 'asc' ? 1 : -1;
 
       let list = allLogs.map(enrichLogWithTheme).filter(item => {
-        if (reg && item._region !== reg) return false;
-        if (subReg && item._sub_region !== subReg) return false;
-        if (gen && item._genre !== gen) return false;
+        if (reg && reg !== 'ALL' && item._region !== reg) return false;
+        if (subReg && subReg !== 'ALL' && item._sub_region !== subReg) return false;
+        if (gen && gen !== 'ALL' && item._genre !== gen) return false;
         if (kw) {
           const hay = [
             item._store, item._theme, item._region, item._sub_region, item._genre,
@@ -1636,6 +1679,12 @@
           const ra = Number(a.satisfaction) || -1;
           const rb = Number(b.satisfaction) || -1;
           if (ra !== rb) return (ra - rb) * dirMul;
+          return String(a._theme || '').localeCompare(String(b._theme || ''), 'ko') * dirMul;
+        }
+        if (sortField === 'difficulty') {
+          const da = Number(a.perceived_difficulty) || -1;
+          const db = Number(b.perceived_difficulty) || -1;
+          if (da !== db) return (da - db) * dirMul;
           return String(a._theme || '').localeCompare(String(b._theme || ''), 'ko') * dirMul;
         }
         if (sortField === 'open_date') {
@@ -2393,22 +2442,48 @@
         };
 
         const editId = document.getElementById('editThemeRowId').value;
-        if (editId) {
-          const { error } = await sbClient.from(THEMES_TABLE).update(payload).eq('id', editId);
-          if (error) throw error;
-          showToast('정보가 수정되었습니다.');
-        } else {
-          // 고유 ID(theme_code)는 DB 시퀀스가 자동 생성하여 저장
-          const { error } = await sbClient.from(THEMES_TABLE).insert(payload);
-          if (error) throw error;
-          showToast('새 정보가 저장되었습니다.');
+
+        const execWrite = async (dataObj) => {
+          if (editId) {
+            return await sbClient.from(THEMES_TABLE).update(dataObj).eq('id', editId);
+          }
+          return await sbClient.from(THEMES_TABLE).insert(dataObj);
+        };
+
+        let { error } = await execWrite(payload);
+
+        // 만약 DB에 sub_region / open_date / closed_date / is_closed 컬럼이 아직 추가되지 않은 경우 핵심 컬럼으로 폴백 재시도
+        if (error && (error.code === 'PGRST204' || /column .* does not exist|schema cache/i.test(error.message || ''))) {
+          const fallbackPayload = {
+            poster_url: payload.poster_url,
+            region: payload.region,
+            store_name: payload.store_name,
+            theme_name: payload.theme_name,
+            genre: payload.genre,
+            price_info: payload.price_info,
+            homepage_url: payload.homepage_url,
+            booking_date: payload.booking_date,
+            updated_at: payload.updated_at
+          };
+          const retryRes = await execWrite(fallbackPayload);
+          error = retryRes.error;
+          if (!error) {
+            showToast('저장되었습니다. (세부지역·오픈/폐업일자는 SQL 컬럼 추가 후 반영됩니다)');
+            closeModal('themeModal');
+            await loadAllData();
+            return;
+          }
         }
 
+        if (error) throw error;
+
+        showToast(editId ? '정보가 수정되었습니다.' : '새 정보가 저장되었습니다.');
         closeModal('themeModal');
         await loadAllData();
       } catch (err) {
         console.error('정보 저장 실패:', err);
-        showToast('정보 저장 중 오류가 발생했습니다.', true);
+        const detailMsg = err?.message || err?.details || '알 수 없는 오류';
+        showToast(`저장 실패: ${detailMsg}`, true);
       } finally {
         btn.disabled = false;
       }
