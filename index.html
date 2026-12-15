@@ -2017,9 +2017,9 @@
               : (logTableSortDir === 'asc' ? 'fa-solid fa-sort-up text-blue-600 dark:text-blue-400' : 'fa-solid fa-sort-down text-blue-600 dark:text-blue-400');
             const dirText = !isActive ? '정렬 전환 (내림차순/오름차순)' : (logTableSortDir === 'asc' ? '현재 오름차순 (클릭 시 해제)' : '현재 내림차순 (클릭 시 오름차순)');
             return `
-              <th class="py-3 px-3 whitespace-nowrap" title="${escapeAttr(c.title)}"${c.hoverTip ? ` data-hover-tip="${escapeAttr(c.hoverTip)}"` : ''}>
+              <th class="py-3 px-3 whitespace-nowrap"${c.hoverTip ? ` data-hover-tip="${escapeAttr(c.hoverTip)}"` : ''}>
                 <div class="inline-flex items-center gap-1.5">
-                  <span title="${escapeAttr(c.title)}"${c.hoverTip ? ` data-hover-tip="${escapeAttr(c.hoverTip)}"` : ''}>${c.label}</span>
+                  <span${c.hoverTip ? ` data-hover-tip="${escapeAttr(c.hoverTip)}"` : ''}>${c.label}</span>
                   <button type="button" onclick="event.stopPropagation(); cycleLogColumnSort('${c.key}');" title="${escapeAttr(c.title + ' · ' + dirText)}" aria-label="${escapeAttr(c.title + ' 정렬')}" class="p-1 rounded hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition text-xs">
                     <i class="${iconCls}"></i>
                   </button>
