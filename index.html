@@ -26,8 +26,13 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
     @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+    html {
+      font-size: 16px;
+    }
     html, body {
       font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+      font-size: 15px;
+      overflow-x: hidden;
       -webkit-text-size-adjust: 100%;
       -webkit-tap-highlight-color: transparent;
     }
@@ -48,7 +53,7 @@
         </span>
         <div class="min-w-0 flex items-center gap-2 flex-wrap">
           <h1 class="font-bold text-base sm:text-lg tracking-tight truncate">방탈출 통계 & 리뷰 로그</h1>
-          <span id="siteSlugBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/70 dark:text-blue-300 dark:border-blue-800">esc-room-zaegeon</span>
+          <span id="siteSlugBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/70 dark:text-blue-300 dark:border-blue-800">esc-room-zaegeon</span>
         </div>
       </div>
 
@@ -59,17 +64,17 @@
         </div>
 
         <span id="adminRoleBadge" class="hidden items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800">
-          <i class="fa-solid fa-shield-halved text-[11px]"></i>
+          <i class="fa-solid fa-shield-halved text-xs"></i>
           <span>관리자 모드</span>
         </span>
 
         <!-- 다크모드 설정 토글 버튼 -->
-        <button type="button" onclick="toggleDarkMode()" id="darkModeToggleBtn" title="다크모드 전환" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition whitespace-nowrap">
+        <button type="button" onclick="toggleDarkMode()" id="darkModeToggleBtn" title="다크모드 전환" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition whitespace-nowrap">
           <i id="darkModeIcon" class="fa-solid fa-moon text-xs"></i>
           <span id="darkModeLabel" class="hidden sm:inline">다크모드</span>
         </button>
 
-        <button type="button" onclick="openAdminAuthOrLogout()" id="adminAuthBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition whitespace-nowrap">
+        <button type="button" onclick="openAdminAuthOrLogout()" id="adminAuthBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition whitespace-nowrap">
           <i class="fa-solid fa-lock text-xs"></i>
           <span id="adminAuthBtnLabel">관리자 로그인</span>
         </button>
@@ -77,30 +82,30 @@
     </div>
 
     <!-- 메인 탭 내비게이션: 1) 정보 -> 2) 플레이 기록 -> 3) 아이디어 -> 4) 새 소식 -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-5 sm:gap-7 border-t border-slate-100 dark:border-slate-800 text-xs sm:text-sm font-bold overflow-x-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-5 sm:gap-7 border-t border-slate-100 dark:border-slate-800 text-sm font-bold overflow-x-auto">
       <button type="button" onclick="switchMainTab('themes')" id="mainTab-themes" class="py-3 border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 flex items-center gap-1.5 whitespace-nowrap transition">
         <i class="fa-solid fa-book-open"></i>
         <span>정보</span>
-        <span id="themesTabCountBadge" class="bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 px-1.5 py-0.5 rounded-full text-[11px]">0</span>
+        <span id="themesTabCountBadge" class="bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 px-1.5 py-0.5 rounded-full text-xs">0</span>
       </button>
 
       <button type="button" onclick="switchMainTab('logs')" id="mainTab-logs" class="py-3 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 flex items-center gap-1.5 whitespace-nowrap transition">
         <i class="fa-solid fa-clipboard-check"></i>
         <span>플레이 기록</span>
-        <span id="logsTabCountBadge" class="bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 px-1.5 py-0.5 rounded-full text-[11px]">0</span>
+        <span id="logsTabCountBadge" class="bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 px-1.5 py-0.5 rounded-full text-xs">0</span>
       </button>
 
       <button type="button" onclick="switchMainTab('ideas')" id="mainTab-ideas" class="py-3 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 flex items-center gap-1.5 whitespace-nowrap transition">
         <i class="fa-solid fa-lightbulb"></i>
         <span>아이디어</span>
-        <span id="ideasLockIndicator" class="hidden text-[11px] text-amber-500" title="잠금 설정됨"><i class="fa-solid fa-lock"></i></span>
-        <span id="ideasTabCountBadge" class="bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 px-1.5 py-0.5 rounded-full text-[11px]">0</span>
+        <span id="ideasLockIndicator" class="hidden text-xs text-amber-500" title="잠금 설정됨"><i class="fa-solid fa-lock"></i></span>
+        <span id="ideasTabCountBadge" class="bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 px-1.5 py-0.5 rounded-full text-xs">0</span>
       </button>
 
       <button type="button" onclick="switchMainTab('news')" id="mainTab-news" class="py-3 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 flex items-center gap-1.5 whitespace-nowrap transition">
         <i class="fa-solid fa-newspaper"></i>
         <span>새 소식</span>
-        <span id="newsTabCountBadge" class="bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 px-1.5 py-0.5 rounded-full text-[11px]">0</span>
+        <span id="newsTabCountBadge" class="bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 px-1.5 py-0.5 rounded-full text-xs">0</span>
       </button>
     </div>
   </header>
@@ -152,7 +157,7 @@
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div class="flex-1 relative min-w-0">
             <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="themeSearchKeyword" oninput="renderThemesTab()" placeholder="지역, 세부지역, 매장, 테마명, 장르, 가격 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm focus:outline-none focus:border-blue-500" />
+            <input type="text" id="themeSearchKeyword" oninput="renderThemesTab()" placeholder="지역, 세부지역, 매장, 테마명, 장르, 가격 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:border-blue-500" />
           </div>
 
           <div class="flex items-center gap-2 flex-wrap">
@@ -190,8 +195,8 @@
               <option value="1">1점 이하</option>
               <option value="2">2점 이하</option>
               <option value="3">3점 이하</option>
+              <option value="4">4점 이하</option>
               <option value="5">5점 이하</option>
-              <option value="6_UP">6점 이상</option>
             </select>
 
             <!-- 9. 정렬 필터 (평점 / 난이도 / 공포도 / 오픈일자 / 테마명) + 오름차순/내림차순 버튼 -->
@@ -286,7 +291,7 @@
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div class="flex-1 relative min-w-0">
             <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="logSearchKeyword" oninput="renderLogsTab()" placeholder="매장, 테마명, 지역, 세부지역, 장르, 한줄평 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm focus:outline-none focus:border-blue-500" />
+            <input type="text" id="logSearchKeyword" oninput="renderLogsTab()" placeholder="매장, 테마명, 지역, 세부지역, 장르, 한줄평 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:border-blue-500" />
           </div>
 
           <div class="flex items-center gap-2 flex-wrap">
@@ -313,8 +318,8 @@
               <option value="1">1점 이하</option>
               <option value="2">2점 이하</option>
               <option value="3">3점 이하</option>
+              <option value="4">4점 이하</option>
               <option value="5">5점 이하</option>
-              <option value="6_UP">6점 이상</option>
             </select>
 
             <!-- 9. 정렬 필터 (평점 / 난이도 / 공포도 / 오픈일자 / 테마명) + 오름차순/내림차순 버튼 -->
@@ -384,7 +389,7 @@
       <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="flex-1 relative min-w-0">
           <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-          <input type="text" id="ideaSearchKeyword" oninput="renderIdeasTab()" placeholder="아이디어 제목, 콘셉트/장치, 메모 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm focus:outline-none focus:border-blue-500" />
+          <input type="text" id="ideaSearchKeyword" oninput="renderIdeasTab()" placeholder="아이디어 제목, 콘셉트/장치, 메모 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:border-blue-500" />
         </div>
         <div class="flex items-center gap-2 flex-wrap">
           <select id="ideaFilterTag" onchange="renderIdeasTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800">
@@ -449,7 +454,7 @@
           https://esc-room-zaegeon.vercel.app/
         </a>
       </div>
-      <div class="text-[11px] text-slate-400 dark:text-slate-500">
+      <div class="text-xs text-slate-400 dark:text-slate-500">
         정보 · 플레이 기록 · 아이디어 · 새 소식 아카이브
       </div>
     </div>
@@ -461,18 +466,18 @@
       <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
         <div>
           <h3 class="font-bold text-base">관리자 로그인</h3>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Supabase Auth 관리자 계정으로 로그인하세요.</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Supabase Auth 관리자 계정으로 로그인하세요.</p>
         </div>
         <button type="button" onclick="closeModal('adminLoginModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <form onsubmit="handleAdminLogin(event)" class="space-y-3">
         <div>
           <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">관리자 이메일</label>
-          <input type="email" id="adminEmailInput" required placeholder="admin@example.com" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-blue-500" />
+          <input type="email" id="adminEmailInput" required placeholder="admin@example.com" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">비밀번호</label>
-          <input type="password" id="adminPasswordInput" required placeholder="••••••••" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-blue-500" />
+          <input type="password" id="adminPasswordInput" required placeholder="••••••••" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-blue-500" />
         </div>
         <p id="adminLoginError" class="hidden text-xs text-rose-500 font-medium"></p>
         <div class="pt-1 flex justify-end gap-2">
@@ -485,7 +490,7 @@
 
   <!-- 통합 상세 열람 모달 (10. 고유 ID 미노출) -->
   <div id="detailModal" onclick="if(event.target===this) closeModal('detailModal')" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-4">
-    <div id="detailModalContent" class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[88dvh] overflow-y-auto"></div>
+    <div id="detailModalContent" class="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-2xl p-4 sm:p-6 space-y-4 mx-auto shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[88dvh] overflow-y-auto"></div>
   </div>
 
   <!-- 정보 탭 전용 상세 팝업 모달 (포스터 사진, 테마명, 가격, 시놉시스, [홈페이지] 하이퍼링크) -->
@@ -507,7 +512,7 @@
         <div class="bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-xl p-3 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <label class="font-bold text-blue-900 dark:text-blue-200"><i class="fa-solid fa-link text-blue-600 mr-1"></i>정보 탭에서 테마 선택 (전체 정보 자동 연동)</label>
-            <button type="button" onclick="closeModal('logModal'); switchMainTab('themes'); openThemeModal();" class="text-[11px] font-semibold text-blue-700 dark:text-blue-300 hover:underline">+ 새 정보 먼저 등록</button>
+            <button type="button" onclick="closeModal('logModal'); switchMainTab('themes'); openThemeModal();" class="text-xs font-semibold text-blue-700 dark:text-blue-300 hover:underline">+ 새 정보 먼저 등록</button>
           </div>
           <select id="l_theme_code" onchange="onSelectThemeCodeForLog(this.value)" class="w-full border border-blue-200 dark:border-blue-800 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-2 text-xs font-semibold focus:outline-none focus:border-blue-500">
             <option value="">-- 정보 탭의 테마 선택 (선택 시 매장·테마명 및 전체 정보 자동 연동) --</option>
@@ -515,7 +520,7 @@
 
           <div id="linkedThemePreviewBox" class="hidden bg-white dark:bg-slate-900 border border-blue-100 dark:border-blue-900 rounded-xl p-2.5 flex items-center gap-3">
             <img id="linkedThemePoster" src="" alt="포스터" class="hidden w-12 h-16 object-cover rounded-lg border border-slate-200 dark:border-slate-700 shrink-0" />
-            <div class="min-w-0 flex-1 space-y-0.5 text-[11px]">
+            <div class="min-w-0 flex-1 space-y-0.5 text-xs">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span id="linkedThemeStatusBadge" class="hidden font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">[폐업]</span>
                 <span id="linkedThemeRegionBadge" class="font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300"></span>
@@ -579,7 +584,7 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">공포도</label>
-            <input type="number" step="0.1" id="l_fear" placeholder="1.5" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
+            <input type="number" step="0.1" id="l_fear" max="5" min="0" placeholder="1.5 (0~5)" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
           <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">문제만족도</label>
@@ -610,7 +615,7 @@
 
   <!-- MODAL B: 새 정보 추가/수정 모달 (1. 고유 ID 창 미노출 · 6~8. 지역/세부지역/장르 반영) -->
   <div id="themeModal" onclick="if(event.target===this) closeModal('themeModal')" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full p-4 sm:p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90dvh] overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-2xl p-4 sm:p-6 space-y-4 mx-auto shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90dvh] overflow-y-auto">
       <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
         <h3 id="themeModalTitle" class="font-bold text-base sm:text-lg">새 정보 추가</h3>
         <button type="button" onclick="closeModal('themeModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-xmark"></i></button>
@@ -622,13 +627,13 @@
         <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl p-3 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <label class="font-bold text-slate-700 dark:text-slate-200"><i class="fa-solid fa-image text-blue-600 mr-1"></i>포스터</label>
-            <button type="button" onclick="clearPosterSelection()" class="text-[11px] text-rose-500 hover:underline font-semibold">포스터 제거</button>
+            <button type="button" onclick="clearPosterSelection()" class="text-xs text-rose-500 hover:underline font-semibold">포스터 제거</button>
           </div>
           <div class="flex flex-col sm:flex-row sm:items-center gap-3">
             <img id="posterPreviewImg" src="" alt="포스터 미리보기" class="hidden w-20 h-28 object-cover rounded-lg border border-slate-200 dark:border-slate-700 bg-white shrink-0" />
             <div class="flex-1 space-y-1.5 min-w-0">
               <input type="file" id="posterFileInput" accept="image/*" onchange="handlePosterFileChange(event)" class="block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer" />
-              <input type="text" id="t_poster_url" placeholder="포스터 이미지 URL (파일 업로드 시 자동 생성)" class="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] bg-white dark:bg-slate-900" />
+              <input type="text" id="t_poster_url" placeholder="포스터 이미지 URL (파일 업로드 시 자동 생성)" class="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900" />
             </div>
           </div>
         </div>
@@ -678,12 +683,12 @@
           </div>
           <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">공포도</label>
-            <input type="number" step="0.1" id="t_fear" placeholder="예: 1.5" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
+            <input type="number" step="0.1" id="t_fear" max="5" min="0" placeholder="예: 1.5 (0~5)" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
-            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">오픈일자 <span class="text-[10px] font-normal text-slate-400">(선택)</span></label>
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">오픈일자 <span class="text-[11px] font-normal text-slate-400">(선택)</span></label>
             <input type="date" id="t_open_date" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
         </div>
@@ -698,7 +703,7 @@
             <input type="text" id="t_price_info" placeholder="예: 28,000원" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">가격 메모 <span class="text-[10px] font-normal text-slate-400">(마우스 오버 시 표시)</span></label>
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">가격 메모 <span class="text-[11px] font-normal text-slate-400">(마우스 오버 시 표시)</span></label>
             <input type="text" id="t_price_memo" placeholder="예: 평일 조조 할인 적용, 2인 기준" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
         </div>
@@ -810,7 +815,7 @@
   </div>
 
   <!-- 알림 토스트 -->
-  <div id="toastBanner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-full shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2 bg-slate-900 text-white">
+  <div id="toastBanner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-full shadow-lg text-sm font-semibold flex items-center gap-2 bg-slate-900 text-white">
     <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
     <span id="toastMessage">완료되었습니다.</span>
   </div>
@@ -910,8 +915,8 @@
       const text = document.getElementById('toastMessage');
       text.textContent = message;
       el.className = isError
-        ? 'fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-full shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2 bg-rose-600 text-white'
-        : 'fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-full shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2 bg-slate-900 text-white';
+        ? 'fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-full shadow-lg text-sm font-semibold flex items-center gap-2 bg-rose-600 text-white'
+        : 'fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-full shadow-lg text-sm font-semibold flex items-center gap-2 bg-slate-900 text-white';
       icon.className = isError
         ? 'fa-solid fa-circle-exclamation text-white'
         : 'fa-solid fa-circle-check text-emerald-400';
@@ -977,26 +982,48 @@
       const clamped = Math.max(0, Math.min(10, n));
       const tier = Math.min(19, Math.floor(clamped / 0.5));
       const palette = [
-        'text-slate-600 dark:text-slate-400',     // 0.0 ~ 0.5
-        'text-slate-700 dark:text-slate-300',     // 0.5 ~ 1.0
-        'text-rose-900 dark:text-rose-100',       // 1.0 ~ 1.5
-        'text-rose-800 dark:text-rose-200',       // 1.5 ~ 2.0
-        'text-rose-700 dark:text-rose-200',       // 2.0 ~ 2.5
-        'text-rose-600 dark:text-rose-300',       // 2.5 ~ 3.0
-        'text-rose-500 dark:text-rose-300',       // 3.0 ~ 3.5
-        'text-orange-600 dark:text-orange-300',   // 3.5 ~ 4.0
-        'text-orange-500 dark:text-orange-300',   // 4.0 ~ 4.5
-        'text-red-400 dark:text-red-300',         // 4.5 ~ 5.0
-        'text-red-500 dark:text-red-300',         // 5.0 ~ 5.5
-        'text-red-500 dark:text-red-400',         // 5.5 ~ 6.0
-        'text-red-600 dark:text-red-400',         // 6.0 ~ 6.5
-        'text-red-600 dark:text-red-400',         // 6.5 ~ 7.0
-        'text-red-700 dark:text-red-300',         // 7.0 ~ 7.5
-        'text-red-700 dark:text-red-300',         // 7.5 ~ 8.0
-        'text-rose-700 dark:text-rose-200',       // 8.0 ~ 8.5
-        'text-red-800 dark:text-red-200',         // 8.5 ~ 9.0
-        'text-rose-800 dark:text-rose-200',       // 9.0 ~ 9.5
-        'text-red-900 dark:text-red-200 font-black' // 9.5 ~ 10.0
+        'text-slate-600 dark:text-slate-400',
+        'text-slate-700 dark:text-slate-300',
+        'text-rose-900 dark:text-rose-100',
+        'text-rose-800 dark:text-rose-200',
+        'text-rose-700 dark:text-rose-200',
+        'text-rose-600 dark:text-rose-300',
+        'text-rose-500 dark:text-rose-300',
+        'text-orange-600 dark:text-orange-300',
+        'text-orange-500 dark:text-orange-300',
+        'text-red-400 dark:text-red-300',
+        'text-red-500 dark:text-red-300',
+        'text-red-500 dark:text-red-400',
+        'text-red-600 dark:text-red-400',
+        'text-red-600 dark:text-red-400',
+        'text-red-700 dark:text-red-300',
+        'text-red-700 dark:text-red-300',
+        'text-rose-700 dark:text-rose-200',
+        'text-red-800 dark:text-red-200',
+        'text-rose-800 dark:text-rose-200',
+        'text-red-900 dark:text-red-200 font-black'
+      ];
+      return palette[tier];
+    }
+
+    // 공포도 0 ~ 5점 기준 (0.5점 구간별 10단계, 5에 가까워질수록 빨갛게)
+    function getFearColorClass(val) {
+      if (val === null || val === undefined || val === '') return 'text-slate-400 dark:text-slate-500';
+      const n = Number(val);
+      if (isNaN(n)) return 'text-slate-400 dark:text-slate-500';
+      const clamped = Math.max(0, Math.min(5, n));
+      const tier = Math.min(9, Math.floor(clamped / 0.5));
+      const palette = [
+        'text-slate-600 dark:text-slate-400',       // 0.0 ~ 0.5
+        'text-slate-700 dark:text-slate-300',       // 0.5 ~ 1.0
+        'text-rose-400 dark:text-rose-300',         // 1.0 ~ 1.5
+        'text-rose-500 dark:text-rose-300',         // 1.5 ~ 2.0
+        'text-orange-500 dark:text-orange-300',     // 2.0 ~ 2.5
+        'text-orange-600 dark:text-orange-300',     // 2.5 ~ 3.0
+        'text-red-500 dark:text-red-400',           // 3.0 ~ 3.5
+        'text-red-600 dark:text-red-400',           // 3.5 ~ 4.0
+        'text-red-700 dark:text-red-300',           // 4.0 ~ 4.5
+        'text-red-800 dark:text-red-200 font-extrabold' // 4.5 ~ 5.0
       ];
       return palette[tier];
     }
@@ -1580,7 +1607,7 @@
       document.getElementById('statsSummaryGrid').innerHTML = cards.map(c => `
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm flex items-center justify-between gap-2">
           <div class="min-w-0">
-            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">${c.label}</p>
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">${c.label}</p>
             <p class="text-lg sm:text-xl font-bold mt-0.5 truncate">${c.value}</p>
           </div>
           <span class="w-9 h-9 rounded-xl ${c.cls} flex items-center justify-center shrink-0">
@@ -1719,7 +1746,7 @@
       if (themeViewMode === 'card') {
         const container = document.getElementById('themesCardView');
         if (list.length === 0) {
-          container.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-xs sm:text-sm text-slate-400">등록된 테마 정보가 없습니다.</div>`;
+          container.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-sm text-slate-400">등록된 테마 정보가 없습니다.</div>`;
           return;
         }
         container.innerHTML = list.map((t, idx) => {
@@ -1727,7 +1754,7 @@
           const closed = isThemeClosed(t);
           const posterHtml = t.poster_url
             ? `<img src="${t.poster_url}" alt="${t.theme_name}" onclick="openThemeInfoModal('${t.id}')" class="w-full h-52 object-cover bg-slate-100 dark:bg-slate-800 cursor-pointer hover:opacity-95 transition ${closed ? 'grayscale opacity-75' : ''}" />`
-            : `<div onclick="openThemeInfoModal('${t.id}')" class="w-full h-40 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 flex flex-col items-center justify-center text-slate-400 gap-1 cursor-pointer hover:opacity-95 transition"><i class="fa-solid fa-image text-xl"></i><span class="text-[11px]">포스터 보기</span></div>`;
+            : `<div onclick="openThemeInfoModal('${t.id}')" class="w-full h-40 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 flex flex-col items-center justify-center text-slate-400 gap-1 cursor-pointer hover:opacity-95 transition"><i class="fa-solid fa-image text-xl"></i><span class="text-xs">포스터 보기</span></div>`;
 
           const adminActions = isAdminLoggedIn
             ? `<div class="flex items-center gap-1.5 pt-2.5 mt-2.5 border-t border-slate-100 dark:border-slate-800">
@@ -1741,23 +1768,23 @@
               <div>
                 ${posterHtml}
                 <div class="p-4 space-y-2">
-                  <div class="flex items-center justify-between gap-1.5 flex-wrap text-[11px]">
+                  <div class="flex items-center justify-between gap-1.5 flex-wrap text-xs">
                     <span class="font-bold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded">#${orderNum}</span>
                     <div class="flex items-center gap-2 font-semibold">
                       <span class="${getRatingColorClass(t._avgRating)}">평점 <strong>${t._avgRating != null ? t._avgRating.toFixed(2) : '-'}</strong></span>
                       <span class="${getDifficultyColorClass(t._avgDifficulty)}">난이도 <strong>${t._avgDifficulty != null ? formatIntLevel(t._avgDifficulty) : '-'}</strong></span>
-                      <span class="${getDifficultyColorClass(t._avgFear)}">공포도 <strong>${t._avgFear != null ? formatIntLevel(t._avgFear) : '-'}</strong></span>
+                      <span class="${getFearColorClass(t._avgFear)}">공포도 <strong>${t._avgFear != null ? formatIntLevel(t._avgFear) : '-'}</strong></span>
                     </div>
                   </div>
 
-                  <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
+                  <div class="flex items-center gap-1.5 flex-wrap text-xs">
                     ${t.region ? `<span class="font-semibold text-blue-700 bg-blue-50 dark:bg-blue-950/60 dark:text-blue-300 px-2 py-0.5 rounded">${t.region}</span>` : ''}
                     ${t.sub_region && t.sub_region !== '전체' ? `<span class="font-semibold text-sky-700 bg-sky-50 dark:bg-sky-950/60 dark:text-sky-300 px-2 py-0.5 rounded">${t.sub_region}</span>` : ''}
                     ${t.genre ? `<span class="font-medium text-purple-700 bg-purple-50 dark:bg-purple-950/60 dark:text-purple-300 px-2 py-0.5 rounded">${t.genre}</span>` : ''}
                   </div>
 
                   <div>
-                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">${t.store_name || ''}</p>
+                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">${t.store_name || ''}</p>
                     <h3 onclick="openThemeInfoModal('${t.id}')" class="font-bold text-sm mt-0.5 line-clamp-1 cursor-pointer hover:text-blue-600 dark:hover:text-blue-400 transition">${t.theme_name || ''}</h3>
                   </div>
                 </div>
@@ -1785,7 +1812,7 @@
               <td class="py-2.5 px-3 whitespace-nowrap">${t.genre || '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap font-semibold ${getRatingColorClass(t._avgRating)}">${t._avgRating != null ? t._avgRating.toFixed(2) : '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap font-semibold ${getDifficultyColorClass(t._avgDifficulty)}">${t._avgDifficulty != null ? formatIntLevel(t._avgDifficulty) : '-'}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap font-semibold ${getDifficultyColorClass(t._avgFear)}">${t._avgFear != null ? formatIntLevel(t._avgFear) : '-'}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap font-semibold ${getFearColorClass(t._avgFear)}">${t._avgFear != null ? formatIntLevel(t._avgFear) : '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap">${isAdminLoggedIn
                 ? `<button type="button" onclick="openThemeModal('${t.id}')" class="text-blue-600 dark:text-blue-400 hover:underline font-semibold mr-2">수정</button><button type="button" onclick="deleteThemeMaster('${t.id}')" class="text-rose-600 dark:text-rose-400 hover:underline font-semibold">삭제</button>`
                 : '<span class="text-slate-400">열람전용</span>'}</td>
@@ -1880,14 +1907,14 @@
       if (logViewMode === 'card') {
         const container = document.getElementById('logsCardView');
         if (list.length === 0) {
-          container.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-xs sm:text-sm text-slate-400">표시할 플레이 기록이 없습니다.</div>`;
+          container.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-sm text-slate-400">표시할 플레이 기록이 없습니다.</div>`;
           return;
         }
         container.innerHTML = list.map((item, idx) => {
           const orderNum = idx + 1;
           const posterHtml = item._poster
             ? `<img src="${item._poster}" alt="${item._theme}" class="w-full h-44 object-cover bg-slate-100 dark:bg-slate-800" />`
-            : `<div class="w-full h-28 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 flex flex-col items-center justify-center text-slate-400 gap-1"><i class="fa-solid fa-key text-lg"></i><span class="text-[11px]">포스터 미등록</span></div>`;
+            : `<div class="w-full h-28 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 flex flex-col items-center justify-center text-slate-400 gap-1"><i class="fa-solid fa-key text-lg"></i><span class="text-xs">포스터 미등록</span></div>`;
 
           const regionLabel = [item._region, item._sub_region && item._sub_region !== '전체' ? item._sub_region : ''].filter(Boolean).join(' · ');
 
@@ -1903,7 +1930,7 @@
               <div>
                 ${posterHtml}
                 <div class="p-4 space-y-2">
-                  <div class="flex items-center justify-between gap-2 text-[11px]">
+                  <div class="flex items-center justify-between gap-2 text-xs">
                     <div class="flex items-center gap-1.5 flex-wrap">
                       <span class="font-bold bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">#${orderNum}</span>
                       ${item._isClosed ? `<span class="font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">미운영</span>` : ''}
@@ -1914,14 +1941,14 @@
                   </div>
 
                   <div>
-                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">${item._store}</p>
+                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">${item._store}</p>
                     <h3 class="font-bold text-sm sm:text-base mt-0.5 line-clamp-1">${item._theme}</h3>
                   </div>
 
-                  <div class="flex items-center gap-3 text-[11px] text-slate-600 dark:text-slate-300 flex-wrap pt-0.5">
+                  <div class="flex items-center gap-3 text-xs text-slate-600 dark:text-slate-300 flex-wrap pt-0.5">
                     ${item.satisfaction != null ? `<span class="${getRatingColorClass(item.satisfaction)}"><i class="fa-solid fa-star text-amber-400 mr-0.5"></i>평점 <strong>${Number(item.satisfaction).toFixed(2)}</strong></span>` : ''}
                     ${item.perceived_difficulty != null ? `<span class="${getDifficultyColorClass(item.perceived_difficulty)}">체감난이도 <strong>${formatIntLevel(item.perceived_difficulty)}</strong></span>` : ''}
-                    ${item.fear != null ? `<span class="${getDifficultyColorClass(item.fear)}">공포도 <strong>${formatIntLevel(item.fear)}</strong></span>` : ''}
+                    ${item.fear != null ? `<span class="${getFearColorClass(item.fear)}">공포도 <strong>${formatIntLevel(item.fear)}</strong></span>` : ''}
                     ${item.elapsed_time ? `<span>걸린시간 <strong>${item.elapsed_time}</strong></span>` : ''}
                     ${item.used_hints != null ? `<span>힌트 <strong>${item.used_hints}</strong></span>` : ''}
                   </div>
@@ -1993,7 +2020,7 @@
       });
 
       if (list.length === 0) {
-        container.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-xs sm:text-sm text-slate-400">등록된 방탈출 아이디어가 없습니다.</div>`;
+        container.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-sm text-slate-400">등록된 방탈출 아이디어가 없습니다.</div>`;
         return;
       }
 
@@ -2001,8 +2028,8 @@
         <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col justify-between gap-3">
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">${item.category || '아이디어'}</span>
-              <span class="text-[10px] text-slate-400">${item.created_at ? String(item.created_at).slice(0, 10) : ''}</span>
+              <span class="text-xs font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">${item.category || '아이디어'}</span>
+              <span class="text-[11px] text-slate-400">${item.created_at ? String(item.created_at).slice(0, 10) : ''}</span>
             </div>
             <h3 class="font-bold text-sm sm:text-base">${item.title || ''}</h3>
             <p class="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-line leading-relaxed">${item.content || ''}</p>
@@ -2148,7 +2175,7 @@
 
       const container = document.getElementById('newsListContainer');
       if (combined.length === 0) {
-        container.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-xs sm:text-sm text-slate-400">표시할 새 소식이 없습니다.</div>`;
+        container.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-sm text-slate-400">표시할 새 소식이 없습니다.</div>`;
         return;
       }
 
@@ -2161,7 +2188,7 @@
               <div class="flex items-center gap-2 flex-wrap text-xs">
                 <span class="font-bold px-2.5 py-0.5 rounded-lg ${getNewsPrefixBadgeClass(pfx)}">[${pfx}]</span>
                 ${titleTarget ? `<span class="font-bold">${titleTarget}</span>` : ''}
-                ${item.news_date ? `<span class="text-[11px] text-slate-400">${item.news_date}</span>` : ''}
+                ${item.news_date ? `<span class="text-xs text-slate-400">${item.news_date}</span>` : ''}
               </div>
               <p class="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-line">${item.content || ''}</p>
             </div>
@@ -2298,10 +2325,10 @@
           let valColorCls = '';
           if (k === '평점(만족도)') valColorCls = getRatingColorClass(item.satisfaction);
           else if (k === '난이도(체감)') valColorCls = getDifficultyColorClass(item.perceived_difficulty);
-          else if (k === '공포도') valColorCls = getDifficultyColorClass(item.fear);
+          else if (k === '공포도') valColorCls = getFearColorClass(item.fear);
           return `
           <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-2.5">
-            <span class="block text-[10px] font-semibold text-slate-400">${k}</span>
+            <span class="block text-[11px] font-semibold text-slate-400">${k}</span>
             <span class="block text-xs font-bold ${valColorCls} mt-0.5 break-words">${v}</span>
           </div>
         `;
@@ -2330,12 +2357,12 @@
           ${posterBlock}
           <div class="flex-1 space-y-3">
             <div>
-              <p class="text-[11px] font-bold text-blue-700 dark:text-blue-400 mb-1.5">플레이 기록 정보</p>
+              <p class="text-xs font-bold text-blue-700 dark:text-blue-400 mb-1.5">플레이 기록 정보</p>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${renderCards(logFields)}</div>
             </div>
             ${masterFields.some(([, v]) => v) ? `
               <div>
-                <p class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 mb-1.5">정보 탭 연동 데이터</p>
+                <p class="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-1.5">정보 탭 연동 데이터</p>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${renderCards(masterFields)}</div>
               </div>
             ` : ''}
@@ -2344,8 +2371,8 @@
 
         ${item.one_line_review ? `
           <div class="bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 rounded-xl p-3 space-y-1">
-            <span class="block text-[11px] font-bold text-amber-800 dark:text-amber-300">한줄평</span>
-            <p class="text-xs sm:text-sm whitespace-pre-line leading-relaxed">${item.one_line_review}</p>
+            <span class="block text-xs font-bold text-amber-800 dark:text-amber-300">한줄평</span>
+            <p class="text-sm whitespace-pre-line leading-relaxed">${item.one_line_review}</p>
           </div>
         ` : ''}
 
@@ -2567,14 +2594,14 @@
 
       const posterHtml = t.poster_url
         ? `<img src="${escapeAttr(t.poster_url)}" alt="${escapeAttr(t.theme_name)}" class="w-full sm:w-44 rounded-xl border border-slate-200 dark:border-slate-700 object-cover shrink-0 shadow-xs" />`
-        : `<div class="w-full sm:w-44 h-56 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex flex-col items-center justify-center text-slate-400 gap-1 shrink-0"><i class="fa-solid fa-image text-2xl"></i><span class="text-[11px]">포스터 없음</span></div>`;
+        : `<div class="w-full sm:w-44 h-56 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex flex-col items-center justify-center text-slate-400 gap-1 shrink-0"><i class="fa-solid fa-image text-2xl"></i><span class="text-xs">포스터 없음</span></div>`;
 
       const priceMemoHoverHtml = t.price_memo
         ? `<span class="relative group/memo ml-1.5 inline-flex items-center">
-             <button type="button" title="${escapeAttr(t.price_memo)}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 cursor-help">
+             <button type="button" title="${escapeAttr(t.price_memo)}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 cursor-help">
                <i class="fa-regular fa-comment-dots"></i>메모
              </button>
-             <span class="pointer-events-none opacity-0 group-hover/memo:opacity-100 transition-opacity duration-150 absolute left-0 bottom-full mb-1.5 z-30 w-max max-w-xs px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-medium shadow-lg border border-slate-700 whitespace-pre-line">
+             <span class="pointer-events-none opacity-0 group-hover/memo:opacity-100 transition-opacity duration-150 absolute left-0 bottom-full mb-1.5 z-30 w-max max-w-xs px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium shadow-lg border border-slate-700 whitespace-pre-line">
                ${escapeAttr(t.price_memo)}
              </span>
            </span>`
@@ -2582,36 +2609,39 @@
 
       const homepageLineHtml = t.homepage_url
         ? `<div class="flex items-center gap-2 whitespace-nowrap overflow-hidden">
-             <span class="text-[11px] font-semibold text-slate-400 shrink-0">홈페이지 URL</span>
+             <span class="text-xs font-semibold text-slate-400 shrink-0">홈페이지 URL</span>
              <a href="${escapeAttr(t.homepage_url)}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap shrink-0">바로가기</a>
            </div>`
         : `<div class="flex items-center gap-2 whitespace-nowrap overflow-hidden">
-             <span class="text-[11px] font-semibold text-slate-400 shrink-0">홈페이지 URL</span>
+             <span class="text-xs font-semibold text-slate-400 shrink-0">홈페이지 URL</span>
              <span class="text-xs text-slate-400 whitespace-nowrap">미등록</span>
            </div>`;
 
       document.getElementById('themeInfoModalContent').innerHTML = `
-        <div class="flex items-start justify-between gap-3 pb-2.5 border-b border-slate-100 dark:border-slate-800">
-          <div class="min-w-0 flex-1">
-            ${regionSubText ? `<p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">${escapeAttr(regionSubText)}</p>` : ''}
-            <h3 class="font-bold text-xl sm:text-2xl mt-0.5 break-words">${escapeAttr(t.store_name || '')}</h3>
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div class="flex items-start justify-between gap-2 min-w-0 flex-1">
+            <div class="min-w-0">
+              ${regionSubText ? `<p class="text-sm font-medium text-slate-500 dark:text-slate-400 break-words">${escapeAttr(regionSubText)}</p>` : ''}
+              <h3 class="font-bold text-xl sm:text-2xl mt-0.5 break-words">${escapeAttr(t.store_name || '')}</h3>
+            </div>
+            <button type="button" onclick="closeModal('themeInfoModal')" class="sm:hidden w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"><i class="fa-solid fa-xmark text-base"></i></button>
           </div>
-          <div class="flex items-center gap-2.5 shrink-0">
-            <div class="grid grid-cols-3 gap-2">
-              <div class="bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-2xl px-3.5 py-2.5 min-w-[84px] flex flex-col items-center justify-center shadow-2xs">
-                <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">평점</span>
-                <span class="text-base sm:text-lg font-extrabold ${getRatingColorClass(avgRating)} mt-0.5 leading-tight">${avgRating != null ? avgRating.toFixed(2) : '-'}</span>
+          <div class="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
+            <div class="grid grid-cols-3 gap-2 w-full sm:w-auto">
+              <div class="bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-2xl px-3 py-2.5 sm:px-4 sm:min-w-[92px] flex flex-col items-center justify-center shadow-2xs">
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">평점</span>
+                <span class="text-base sm:text-xl font-extrabold ${getRatingColorClass(avgRating)} mt-0.5 leading-tight">${avgRating != null ? avgRating.toFixed(2) : '-'}</span>
               </div>
-              <div class="bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-2xl px-3.5 py-2.5 min-w-[84px] flex flex-col items-center justify-center shadow-2xs">
-                <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">난이도</span>
-                <span class="text-base sm:text-lg font-extrabold ${getDifficultyColorClass(avgDiff)} mt-0.5 leading-tight">${avgDiff != null ? formatIntLevel(avgDiff) : '-'}</span>
+              <div class="bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-2xl px-3 py-2.5 sm:px-4 sm:min-w-[92px] flex flex-col items-center justify-center shadow-2xs">
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">난이도</span>
+                <span class="text-base sm:text-xl font-extrabold ${getDifficultyColorClass(avgDiff)} mt-0.5 leading-tight">${avgDiff != null ? formatIntLevel(avgDiff) : '-'}</span>
               </div>
-              <div class="bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-2xl px-3.5 py-2.5 min-w-[84px] flex flex-col items-center justify-center shadow-2xs">
-                <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">공포도</span>
-                <span class="text-base sm:text-lg font-extrabold ${getDifficultyColorClass(avgFear)} mt-0.5 leading-tight">${avgFear != null ? formatIntLevel(avgFear) : '-'}</span>
+              <div class="bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-2xl px-3 py-2.5 sm:px-4 sm:min-w-[92px] flex flex-col items-center justify-center shadow-2xs">
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">공포도</span>
+                <span class="text-base sm:text-xl font-extrabold ${getFearColorClass(avgFear)} mt-0.5 leading-tight">${avgFear != null ? formatIntLevel(avgFear) : '-'}</span>
               </div>
             </div>
-            <button type="button" onclick="closeModal('themeInfoModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+            <button type="button" onclick="closeModal('themeInfoModal')" class="hidden sm:flex w-9 h-9 rounded-lg items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"><i class="fa-solid fa-xmark text-base"></i></button>
           </div>
         </div>
 
@@ -2619,12 +2649,12 @@
           ${posterHtml}
           <div class="flex-1 space-y-2.5 text-xs min-w-0">
             <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-3 space-y-1">
-              <span class="block text-[10px] font-semibold text-slate-400">테마명</span>
+              <span class="block text-[11px] font-semibold text-slate-400">테마명</span>
               <p class="font-bold text-sm">${escapeAttr(t.theme_name || '-')}</p>
             </div>
 
             <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-3 space-y-1">
-              <span class="block text-[10px] font-semibold text-slate-400">가격</span>
+              <span class="block text-[11px] font-semibold text-slate-400">가격</span>
               <div class="flex items-center flex-wrap">
                 <span class="font-bold text-sm">${escapeAttr(formattedPrice)}</span>
                 ${priceMemoHoverHtml}
@@ -2637,11 +2667,11 @@
 
             <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl px-3 py-2.5 space-y-1.5">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-semibold text-slate-400 shrink-0">오픈일자</span>
+                <span class="text-xs font-semibold text-slate-400 shrink-0">오픈일자</span>
                 <span class="text-xs font-bold">${escapeAttr(t.open_date || '-')}</span>
               </div>
               <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/60 dark:border-slate-700/60">
-                <span class="text-[11px] font-semibold text-slate-400 shrink-0">예약일자</span>
+                <span class="text-xs font-semibold text-slate-400 shrink-0">예약일자</span>
                 <span class="text-xs font-bold text-right break-words">${escapeAttr(t.booking_date || '-')}</span>
               </div>
             </div>
@@ -2649,8 +2679,8 @@
         </div>
 
         <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-3.5 space-y-1">
-          <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">시놉시스</span>
-          <p class="text-xs sm:text-sm whitespace-pre-line leading-relaxed">${escapeAttr(t.synopsis || '등록된 시놉시스가 없습니다.')}</p>
+          <span class="block text-xs font-bold text-slate-500 dark:text-slate-400">시놉시스</span>
+          <p class="text-sm whitespace-pre-line leading-relaxed">${escapeAttr(t.synopsis || '등록된 시놉시스가 없습니다.')}</p>
         </div>
 
         <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
