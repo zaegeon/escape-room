@@ -3134,11 +3134,10 @@
         : `<div class="w-full sm:w-44 h-56 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex flex-col items-center justify-center text-slate-400 gap-1 shrink-0"><i class="fa-solid fa-image text-2xl"></i><span class="text-sm">포스터 없음</span></div>`;
 
       const priceMemoHoverHtml = t.price_memo
-        ? `<span class="relative group/memo ml-1.5 inline-flex items-center">
-             <button type="button" title="${escapeAttr(t.price_memo)}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-sm font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 cursor-help">
-               <i class="fa-regular fa-comment-dots"></i>메모
+        ? `<span class="relative group/memo inline-flex items-center shrink-0">
+             <button type="button" data-hover-tip="${escapeAttr(String(t.price_memo).trim())}" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 cursor-help leading-none">
+               <i class="fa-regular fa-comment-dots text-[10px]"></i>메모
              </button>
-             <span class="pointer-events-none opacity-0 group-hover/memo:opacity-100 transition-opacity duration-150 absolute left-0 bottom-full mb-1.5 z-30 w-max max-w-xs px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-sm font-medium shadow-lg border border-slate-700 whitespace-pre-line break-words leading-snug">${escapeAttr(String(t.price_memo).trim())}</span>
            </span>`
         : '';
 
@@ -3194,10 +3193,12 @@
                 <p class="font-bold text-sm break-words">${escapeAttr(t.theme_name || '-')}</p>
               </div>
               <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-2.5 space-y-1 min-w-0">
-                <span class="block text-xs font-semibold text-slate-400">가격</span>
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-xs font-semibold text-slate-400 leading-none">가격</span>
+                  ${priceMemoHoverHtml}
+                </div>
                 <div class="flex items-center gap-1 flex-wrap">
                   <span class="font-bold text-sm">${escapeAttr(formattedPrice)}</span>
-                  ${priceMemoHoverHtml}
                 </div>
               </div>
               <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-2.5 space-y-1 min-w-0">
