@@ -5,7 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="format-detection" content="telephone=no" />
   <title>esc-room-zaegeon · 방탈출 통계 & 리뷰 아카이브</title>
+  <script>
+    (function() {
+      try {
+        const savedTheme = localStorage.getItem('esc_room_zaegeon_dark');
+        if (savedTheme === '1') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class'
+    };
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
@@ -13,63 +28,81 @@
     @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
     html, body {
       font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
       -webkit-text-size-adjust: 100%;
       -webkit-tap-highlight-color: transparent;
     }
     .fa-solid, .fa-regular, .fa-brands { display: inline-block; line-height: 1; vertical-align: -0.125em; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 3px; }
+    .dark ::-webkit-scrollbar-thumb { background: #475569; }
   </style>
 </head>
-<body class="min-h-dvh flex flex-col">
+<body class="min-h-dvh flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-150">
 
   <!-- 상단 헤더 -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shrink-0">
+  <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-20 shrink-0">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
-        <span class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold shadow-sm shrink-0">
+        <span class="w-9 h-9 rounded-xl bg-slate-900 dark:bg-blue-600 text-white flex items-center justify-center font-bold shadow-sm shrink-0">
           <i class="fa-solid fa-key text-sm"></i>
         </span>
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="font-bold text-base sm:text-lg tracking-tight text-slate-900 truncate">방탈출 통계 & 리뷰 로그</h1>
-            <span id="siteSlugBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">esc-room-zaegeon</span>
+            <h1 class="font-bold text-base sm:text-lg tracking-tight truncate">방탈출 통계 & 리뷰 로그</h1>
+            <span id="siteSlugBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/70 dark:text-blue-300 dark:border-blue-800">esc-room-zaegeon</span>
           </div>
-          <p class="text-[11px] text-slate-400 truncate">일반 방문자 열람 전용 · 관리자 전용 DB 편집 및 포스터/엑셀 관리</p>
+          <p class="text-[11px] text-slate-400 dark:text-slate-500 truncate">일반 방문자 열람 전용 · 관리자 전용 DB 편집 및 포스터/엑셀 관리</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        <div id="dbStatusBadge" class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+        <div id="dbStatusBadge" class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
           <span id="dbStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
           <span id="dbStatusText">DB 연결 확인 중</span>
         </div>
 
-        <span id="adminRoleBadge" class="hidden items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+        <span id="adminRoleBadge" class="hidden items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800">
           <i class="fa-solid fa-shield-halved text-[11px]"></i>
           <span>관리자 모드</span>
         </span>
 
-        <button type="button" onclick="openAdminAuthOrLogout()" id="adminAuthBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition whitespace-nowrap">
+        <!-- 다크모드 설정 토글 버튼 -->
+        <button type="button" onclick="toggleDarkMode()" id="darkModeToggleBtn" title="다크모드 전환" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition whitespace-nowrap">
+          <i id="darkModeIcon" class="fa-solid fa-moon text-xs"></i>
+          <span id="darkModeLabel" class="hidden sm:inline">다크모드</span>
+        </button>
+
+        <button type="button" onclick="openAdminAuthOrLogout()" id="adminAuthBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition whitespace-nowrap">
           <i class="fa-solid fa-lock text-xs"></i>
           <span id="adminAuthBtnLabel">관리자 로그인</span>
         </button>
       </div>
     </div>
 
-    <!-- 메인 탭 내비게이션: 1) 기록 정리 탭 / 2) 전체 정보 탭 -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-6 border-t border-slate-100 text-xs sm:text-sm font-bold">
-      <button type="button" onclick="switchMainTab('logs')" id="mainTab-logs" class="py-3 border-b-2 border-blue-600 text-blue-600 flex items-center gap-1.5 whitespace-nowrap transition">
-        <i class="fa-solid fa-clipboard-check"></i>
-        <span>플레이 기록 정리</span>
-        <span id="logsTabCountBadge" class="bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded-full text-[11px]">0</span>
-      </button>
-      <button type="button" onclick="switchMainTab('themes')" id="mainTab-themes" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-1.5 whitespace-nowrap transition">
+    <!-- 메인 탭 내비게이션: 1) 정보(전체 정보) -> 2) 플레이 기록 -> 3) 아이디어 -> 4) 새 소식 -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-5 sm:gap-7 border-t border-slate-100 dark:border-slate-800 text-xs sm:text-sm font-bold overflow-x-auto">
+      <button type="button" onclick="switchMainTab('themes')" id="mainTab-themes" class="py-3 border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 flex items-center gap-1.5 whitespace-nowrap transition">
         <i class="fa-solid fa-book-open"></i>
-        <span>전체 정보 (테마 마스터)</span>
-        <span id="themesTabCountBadge" class="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full text-[11px]">0</span>
+        <span>정보</span>
+        <span id="themesTabCountBadge" class="bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 px-1.5 py-0.5 rounded-full text-[11px]">0</span>
+      </button>
+
+      <button type="button" onclick="switchMainTab('logs')" id="mainTab-logs" class="py-3 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 flex items-center gap-1.5 whitespace-nowrap transition">
+        <i class="fa-solid fa-clipboard-check"></i>
+        <span>플레이 기록</span>
+        <span id="logsTabCountBadge" class="bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 px-1.5 py-0.5 rounded-full text-[11px]">0</span>
+      </button>
+
+      <button type="button" onclick="switchMainTab('ideas')" id="mainTab-ideas" class="py-3 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 flex items-center gap-1.5 whitespace-nowrap transition">
+        <i class="fa-solid fa-lightbulb"></i>
+        <span>아이디어</span>
+        <span id="ideasTabCountBadge" class="bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 px-1.5 py-0.5 rounded-full text-[11px]">0</span>
+      </button>
+
+      <button type="button" onclick="switchMainTab('news')" id="mainTab-news" class="py-3 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 flex items-center gap-1.5 whitespace-nowrap transition">
+        <i class="fa-solid fa-newspaper"></i>
+        <span>새 소식</span>
+        <span id="newsTabCountBadge" class="bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 px-1.5 py-0.5 rounded-full text-[11px]">0</span>
       </button>
     </div>
   </header>
@@ -77,32 +110,32 @@
   <!-- 메인 컨테이너 -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-6">
 
-    <!-- 관리자 전용 툴바 (로그인 시 노출, 현재 활성 탭에 맞춰 동작 전환) -->
-    <section id="adminToolbar" class="hidden bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
+    <!-- 관리자 전용 툴바 (로그인 시 노출) -->
+    <section id="adminToolbar" class="hidden bg-slate-900 dark:bg-slate-800 text-white rounded-2xl p-4 sm:p-5 shadow-md border border-slate-800 dark:border-slate-700 space-y-3">
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
           <div class="flex items-center gap-2">
             <span class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">ADMIN</span>
-            <h2 id="adminToolbarTitle" class="font-bold text-sm sm:text-base">관리자 데이터 관리 · 플레이 기록 탭</h2>
+            <h2 id="adminToolbarTitle" class="font-bold text-sm sm:text-base">관리자 데이터 관리 · 정보 탭</h2>
           </div>
           <p class="text-xs text-slate-300 mt-1">
-            계정(<span id="adminEmailDisplay" class="font-semibold text-white"></span>) 로그인됨 · 현재 선택된 탭 기준으로 단건 등록 및 엑셀 일괄 업로드를 수행합니다.
+            계정(<span id="adminEmailDisplay" class="font-semibold text-white"></span>) 로그인됨 · 현재 선택된 탭 기준으로 등록 및 관리를 수행합니다.
           </p>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap">
+        <div id="adminTabActions" class="flex items-center gap-2 flex-wrap">
           <button type="button" onclick="openActiveTabCreateModal()" id="adminCreateBtn" class="bg-blue-600 hover:bg-blue-500 text-white px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
-            <i class="fa-solid fa-plus"></i><span id="adminCreateBtnLabel">새 플레이 기록 추가</span>
+            <i class="fa-solid fa-plus"></i><span id="adminCreateBtnLabel">새 정보 추가</span>
           </button>
 
-          <label class="bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition">
+          <label id="adminExcelUploadWrap" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition">
             <i class="fa-solid fa-file-excel"></i>
-            <span id="adminExcelUploadLabel">기록 엑셀 업로드 (.xlsx/.csv)</span>
+            <span id="adminExcelUploadLabel">정보 엑셀 업로드 (.xlsx/.csv)</span>
             <input type="file" id="excelUploadInput" accept=".xlsx,.xls,.csv" onchange="handleActiveTabExcelUpload(event)" class="hidden" />
           </label>
 
-          <button type="button" onclick="downloadActiveTabExcelTemplate()" class="bg-white/10 hover:bg-white/20 text-white border border-white/15 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
-            <i class="fa-solid fa-download"></i><span id="adminExcelTemplateLabel">기록 양식 다운로드</span>
+          <button type="button" onclick="downloadActiveTabExcelTemplate()" id="adminExcelTemplateBtn" class="bg-white/10 hover:bg-white/20 text-white border border-white/15 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-download"></i><span id="adminExcelTemplateLabel">정보 양식 다운로드</span>
           </button>
         </div>
       </div>
@@ -114,84 +147,158 @@
     </section>
 
     <!-- ======================================================= -->
-    <!-- TAB 1: 플레이 기록 정리 탭                                -->
+    <!-- TAB 1 (순서 1): 정보 (전체 정보: 오픈/폐업일자 -> [폐업] 자동 분류) -->
     <!-- ======================================================= -->
-    <div id="tabPanel-logs" class="space-y-6">
-      <!-- 통계 요약 카드 (6개) -->
-      <section id="statsSummaryGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></section>
-
-      <!-- 상세 통계 분포 패널 (지역 / 장르 / 매장 TOP) -->
-      <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
-          <h3 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-            <i class="fa-solid fa-map-location-dot text-blue-600"></i>지역별 플레이 분포 <span class="text-[10px] font-normal text-slate-400">(전체 정보 연동)</span>
-          </h3>
-          <div id="regionStatsList" class="space-y-2 text-xs"></div>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
-          <h3 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-            <i class="fa-solid fa-masks-theater text-purple-600"></i>장르별 플레이 분포 <span class="text-[10px] font-normal text-slate-400">(전체 정보 연동)</span>
-          </h3>
-          <div id="genreStatsList" class="space-y-2 text-xs"></div>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
-          <h3 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-            <i class="fa-solid fa-store text-emerald-600"></i>방문 매장 TOP 5
-          </h3>
-          <div id="storeStatsList" class="space-y-2 text-xs"></div>
-        </div>
-      </section>
-
-      <!-- 기록 탭 검색 · 필터 · 뷰 전환 바 -->
-      <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+    <div id="tabPanel-themes" class="space-y-6">
+      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div class="flex-1 relative min-w-0">
             <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="logSearchKeyword" oninput="renderLogsTab()" placeholder="매장, 테마명, 지역, 장르, 한줄평 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-blue-500" />
+            <input type="text" id="themeSearchKeyword" oninput="renderThemesTab()" placeholder="고유 ID, 지역, 매장, 테마명, 장르, 가격 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm focus:outline-none focus:border-blue-500" />
           </div>
 
           <div class="flex items-center gap-2 flex-wrap">
-            <select id="logFilterRegion" onchange="renderLogsTab()" class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50">
+            <select id="themeFilterStatus" onchange="renderThemesTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800">
+              <option value="all">전체 상태</option>
+              <option value="active">영업중 / 일반</option>
+              <option value="closed">[폐업] 분류만</option>
+            </select>
+
+            <select id="themeFilterRegion" onchange="renderThemesTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800">
               <option value="">전체 지역</option>
             </select>
 
-            <select id="logFilterGenre" onchange="renderLogsTab()" class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50">
+            <select id="themeFilterGenre" onchange="renderThemesTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800">
               <option value="">전체 장르</option>
             </select>
 
-            <select id="logSortOrder" onchange="renderLogsTab()" class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50">
-              <option value="recent_desc">최신 등록순</option>
-              <option value="satisfaction_desc">만족도 높은순</option>
-              <option value="difficulty_desc">난이도(체감) 높은순</option>
-              <option value="hints_asc">힌트 적은순</option>
+            <select id="themeSortOrder" onchange="renderThemesTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800">
+              <option value="id_asc">고유 ID 오름차순</option>
+              <option value="id_desc">고유 ID 내림차순</option>
+              <option value="open_desc">오픈일자 최신순</option>
+              <option value="closed_desc">폐업일자 최신순</option>
+              <option value="theme_asc">테마명 가나다순</option>
             </select>
 
-            <div class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5">
-              <button type="button" onclick="setLogViewMode('card')" id="logViewCardBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs" title="카드 보기">
+            <div class="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-0.5">
+              <button type="button" onclick="setThemeViewMode('card')" id="themeViewCardBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs" title="카드 보기">
                 <i class="fa-solid fa-grip"></i>
               </button>
-              <button type="button" onclick="setLogViewMode('table')" id="logViewTableBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800" title="표 보기">
+              <button type="button" onclick="setThemeViewMode('table')" id="themeViewTableBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200" title="표 보기">
                 <i class="fa-solid fa-table-list"></i>
               </button>
             </div>
           </div>
         </div>
 
-        <div class="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-slate-100">
-          <span>플레이 기록: <strong id="filteredLogsCount" class="text-slate-800">0</strong>건</span>
-          <button type="button" onclick="resetLogFilters()" class="text-blue-600 hover:underline font-semibold">필터 초기화</button>
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800 flex-wrap gap-2">
+          <span>등록된 전체 테마 정보: <strong id="filteredThemesCount" class="text-slate-800 dark:text-slate-200">0</strong>건 · 폐업일자 입력 시 자동으로 <span class="font-bold text-rose-600 dark:text-rose-400">[폐업]</span> 분류 반영</span>
+          <button type="button" onclick="resetThemeFilters()" class="text-blue-600 dark:text-blue-400 hover:underline font-semibold">필터 초기화</button>
         </div>
       </section>
 
-      <!-- 기록 카드 뷰 -->
+      <!-- 전체 정보 카드 뷰 -->
+      <section id="themesCardView" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pb-10"></section>
+
+      <!-- 전체 정보 표 뷰 -->
+      <section id="themesTableView" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto mb-10">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-bold">
+            <tr>
+              <th class="py-3 px-3 whitespace-nowrap">고유 ID</th>
+              <th class="py-3 px-3 whitespace-nowrap">구분</th>
+              <th class="py-3 px-3 whitespace-nowrap">포스터</th>
+              <th class="py-3 px-3 whitespace-nowrap">지역</th>
+              <th class="py-3 px-3 whitespace-nowrap">매장</th>
+              <th class="py-3 px-3 whitespace-nowrap">테마명</th>
+              <th class="py-3 px-3 whitespace-nowrap">장르</th>
+              <th class="py-3 px-3 whitespace-nowrap">가격</th>
+              <th class="py-3 px-3 whitespace-nowrap">오픈일자</th>
+              <th class="py-3 px-3 whitespace-nowrap">폐업일자</th>
+              <th class="py-3 px-3 whitespace-nowrap">예약일자</th>
+              <th class="py-3 px-3 whitespace-nowrap">홈페이지</th>
+              <th class="py-3 px-3 whitespace-nowrap">관리</th>
+            </tr>
+          </thead>
+          <tbody id="themesTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <!-- ======================================================= -->
+    <!-- TAB 2 (순서 2): 플레이 기록 탭                            -->
+    <!-- ======================================================= -->
+    <div id="tabPanel-logs" class="hidden space-y-6">
+      <section id="statsSummaryGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></section>
+
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-2.5">
+          <h3 class="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+            <i class="fa-solid fa-map-location-dot text-blue-600"></i>지역별 플레이 분포 <span class="text-[10px] font-normal text-slate-400">(정보 탭 연동)</span>
+          </h3>
+          <div id="regionStatsList" class="space-y-2 text-xs"></div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-2.5">
+          <h3 class="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+            <i class="fa-solid fa-masks-theater text-purple-600"></i>장르별 플레이 분포 <span class="text-[10px] font-normal text-slate-400">(정보 탭 연동)</span>
+          </h3>
+          <div id="genreStatsList" class="space-y-2 text-xs"></div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-2.5">
+          <h3 class="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+            <i class="fa-solid fa-store text-emerald-600"></i>방문 매장 TOP 5
+          </h3>
+          <div id="storeStatsList" class="space-y-2 text-xs"></div>
+        </div>
+      </section>
+
+      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="flex-1 relative min-w-0">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="logSearchKeyword" oninput="renderLogsTab()" placeholder="매장, 테마명, 지역, 장르, 한줄평 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm focus:outline-none focus:border-blue-500" />
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <select id="logFilterRegion" onchange="renderLogsTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800">
+              <option value="">전체 지역</option>
+            </select>
+
+            <select id="logFilterGenre" onchange="renderLogsTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800">
+              <option value="">전체 장르</option>
+            </select>
+
+            <select id="logSortOrder" onchange="renderLogsTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800">
+              <option value="recent_desc">최신 등록순</option>
+              <option value="satisfaction_desc">만족도 높은순</option>
+              <option value="difficulty_desc">난이도(체감) 높은순</option>
+              <option value="hints_asc">힌트 적은순</option>
+            </select>
+
+            <div class="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-0.5">
+              <button type="button" onclick="setLogViewMode('card')" id="logViewCardBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs" title="카드 보기">
+                <i class="fa-solid fa-grip"></i>
+              </button>
+              <button type="button" onclick="setLogViewMode('table')" id="logViewTableBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200" title="표 보기">
+                <i class="fa-solid fa-table-list"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800">
+          <span>플레이 기록: <strong id="filteredLogsCount" class="text-slate-800 dark:text-slate-200">0</strong>건</span>
+          <button type="button" onclick="resetLogFilters()" class="text-blue-600 dark:text-blue-400 hover:underline font-semibold">필터 초기화</button>
+        </div>
+      </section>
+
       <section id="logsCardView" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pb-10"></section>
 
-      <!-- 기록 표 뷰 (요청된 15개 기록 컬럼 중심) -->
-      <section id="logsTableView" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto mb-10">
+      <section id="logsTableView" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto mb-10">
         <table class="w-full text-left border-collapse text-xs">
-          <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
+          <thead class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-bold">
             <tr>
               <th class="py-3 px-3 whitespace-nowrap">고유 ID</th>
               <th class="py-3 px-3 whitespace-nowrap">매장</th>
@@ -208,329 +315,385 @@
               <th class="py-3 px-3 whitespace-nowrap">상세</th>
             </tr>
           </thead>
-          <tbody id="logsTableBody" class="divide-y divide-slate-100"></tbody>
+          <tbody id="logsTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
         </table>
       </section>
     </div>
 
     <!-- ======================================================= -->
-    <!-- TAB 2: 전체 정보 정리 탭 (테마 마스터: 포스터, 지역, 매장, 테마명, 장르, 가격, 홈페이지, 예약일자) -->
+    <!-- TAB 3 (순서 3): 아이디어 탭 (방탈출 아이디어 정리)         -->
     <!-- ======================================================= -->
-    <div id="tabPanel-themes" class="hidden space-y-6">
-      <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div class="flex-1 relative min-w-0">
-            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="themeSearchKeyword" oninput="renderThemesTab()" placeholder="고유 ID, 지역, 매장, 테마명, 장르, 가격 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-blue-500" />
-          </div>
-
-          <div class="flex items-center gap-2 flex-wrap">
-            <select id="themeFilterRegion" onchange="renderThemesTab()" class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50">
-              <option value="">전체 지역</option>
-            </select>
-
-            <select id="themeFilterGenre" onchange="renderThemesTab()" class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50">
-              <option value="">전체 장르</option>
-            </select>
-
-            <select id="themeSortOrder" onchange="renderThemesTab()" class="border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50">
-              <option value="id_asc">고유 ID 오름차순</option>
-              <option value="id_desc">고유 ID 내림차순</option>
-              <option value="booking_desc">예약일자 최신순</option>
-              <option value="theme_asc">테마명 가나다순</option>
-            </select>
-
-            <div class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5">
-              <button type="button" onclick="setThemeViewMode('card')" id="themeViewCardBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs" title="카드 보기">
-                <i class="fa-solid fa-grip"></i>
-              </button>
-              <button type="button" onclick="setThemeViewMode('table')" id="themeViewTableBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800" title="표 보기">
-                <i class="fa-solid fa-table-list"></i>
-              </button>
-            </div>
-          </div>
+    <div id="tabPanel-ideas" class="hidden space-y-6">
+      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex-1 relative min-w-0">
+          <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input type="text" id="ideaSearchKeyword" oninput="renderIdeasTab()" placeholder="아이디어 제목, 콘셉트/장치, 메모 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm focus:outline-none focus:border-blue-500" />
         </div>
-
-        <div class="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-slate-100">
-          <span>등록된 전체 테마 정보: <strong id="filteredThemesCount" class="text-slate-800">0</strong>건 (고유 ID 기준으로 플레이 기록 탭과 자동 연동)</span>
-          <button type="button" onclick="resetThemeFilters()" class="text-blue-600 hover:underline font-semibold">필터 초기화</button>
+        <div class="flex items-center gap-2">
+          <select id="ideaFilterTag" onchange="renderIdeasTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold bg-slate-50 dark:bg-slate-800">
+            <option value="">전체 구분</option>
+            <option value="스토리/세계관">스토리/세계관</option>
+            <option value="장치/기믹">장치/기믹</option>
+            <option value="문제/퍼즐">문제/퍼즐</option>
+            <option value="연출/소품">연출/소품</option>
+          </select>
         </div>
       </section>
 
-      <!-- 전체 정보 카드 뷰 -->
-      <section id="themesCardView" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pb-10"></section>
+      <section id="ideasListContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pb-10"></section>
+    </div>
 
-      <!-- 전체 정보 표 뷰 -->
-      <section id="themesTableView" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto mb-10">
-        <table class="w-full text-left border-collapse text-xs">
-          <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
-            <tr>
-              <th class="py-3 px-3 whitespace-nowrap">고유 ID</th>
-              <th class="py-3 px-3 whitespace-nowrap">포스터</th>
-              <th class="py-3 px-3 whitespace-nowrap">지역</th>
-              <th class="py-3 px-3 whitespace-nowrap">매장</th>
-              <th class="py-3 px-3 whitespace-nowrap">테마명</th>
-              <th class="py-3 px-3 whitespace-nowrap">장르</th>
-              <th class="py-3 px-3 whitespace-nowrap">가격</th>
-              <th class="py-3 px-3 whitespace-nowrap">예약일자</th>
-              <th class="py-3 px-3 whitespace-nowrap">홈페이지</th>
-              <th class="py-3 px-3 whitespace-nowrap">관리</th>
-            </tr>
-          </thead>
-          <tbody id="themesTableBody" class="divide-y divide-slate-100"></tbody>
-        </table>
+    <!-- ======================================================= -->
+    <!-- TAB 4 (순서 4): 새 소식 탭 ([할인이벤트, 폐업, 신규] 머리말) -->
+    <!-- ======================================================= -->
+    <div id="tabPanel-news" class="hidden space-y-6">
+      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5 flex-wrap" id="newsPrefixFilterBar">
+            <button type="button" onclick="setNewsPrefixFilter('전체')" id="newsPrefix-전체" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 dark:bg-blue-600 text-white transition">전체 소식</button>
+            <button type="button" onclick="setNewsPrefixFilter('할인이벤트')" id="newsPrefix-할인이벤트" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800 transition">[할인이벤트]</button>
+            <button type="button" onclick="setNewsPrefixFilter('폐업')" id="newsPrefix-폐업" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800 transition">[폐업]</button>
+            <button type="button" onclick="setNewsPrefixFilter('신규')" id="newsPrefix-신규" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800 transition">[신규]</button>
+          </div>
+
+          <div class="relative min-w-[220px] flex-1 sm:flex-initial">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="newsSearchKeyword" oninput="renderNewsTab()" placeholder="매장, 테마, 소식 내용 검색..." class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:outline-none focus:border-blue-500" />
+          </div>
+        </div>
       </section>
+
+      <section id="newsListContainer" class="space-y-3 pb-10"></section>
     </div>
   </main>
 
   <!-- 하단 푸터 -->
-  <footer class="bg-white border-t border-slate-200 py-4 px-4 sm:px-6 text-xs text-slate-500 shrink-0">
+  <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-4 px-4 sm:px-6 text-xs text-slate-500 dark:text-slate-400 shrink-0">
     <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
       <div class="flex items-center gap-2 flex-wrap">
-        <span class="font-bold text-slate-700">esc-room-zaegeon</span>
+        <span class="font-bold text-slate-700 dark:text-slate-200">esc-room-zaegeon</span>
         <span>·</span>
-        <a id="canonicalSiteLink" href="https://esc-room-zaegeon.vercel.app/" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline font-medium">
+        <a id="canonicalSiteLink" href="https://esc-room-zaegeon.vercel.app/" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline font-medium">
           https://esc-room-zaegeon.vercel.app/
         </a>
       </div>
-      <div class="text-[11px] text-slate-400">
-        플레이 기록 탭 & 전체 정보(테마 마스터) 탭 분리 아카이브 · 열람 전용 / 관리자 수정
+      <div class="text-[11px] text-slate-400 dark:text-slate-500">
+        정보 · 플레이 기록 · 아이디어 · 새 소식 아카이브
       </div>
     </div>
   </footer>
 
   <!-- 관리자 로그인 모달 -->
   <div id="adminLoginModal" onclick="if(event.target===this) closeModal('adminLoginModal')" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
         <div>
-          <h3 class="font-bold text-base text-slate-900">관리자 로그인</h3>
-          <p class="text-[11px] text-slate-500 mt-0.5">Supabase Auth 관리자 계정으로 로그인하세요.</p>
+          <h3 class="font-bold text-base">관리자 로그인</h3>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Supabase Auth 관리자 계정으로 로그인하세요.</p>
         </div>
-        <button type="button" onclick="closeModal('adminLoginModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100"><i class="fa-solid fa-xmark"></i></button>
+        <button type="button" onclick="closeModal('adminLoginModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <form onsubmit="handleAdminLogin(event)" class="space-y-3">
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">관리자 이메일</label>
-          <input type="email" id="adminEmailInput" required placeholder="admin@example.com" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-blue-500" />
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">관리자 이메일</label>
+          <input type="email" id="adminEmailInput" required placeholder="admin@example.com" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-blue-500" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">비밀번호</label>
-          <input type="password" id="adminPasswordInput" required placeholder="••••••••" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-blue-500" />
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">비밀번호</label>
+          <input type="password" id="adminPasswordInput" required placeholder="••••••••" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-blue-500" />
         </div>
-        <p id="adminLoginError" class="hidden text-xs text-rose-600 font-medium"></p>
+        <p id="adminLoginError" class="hidden text-xs text-rose-500 font-medium"></p>
         <div class="pt-1 flex justify-end gap-2">
-          <button type="button" onclick="closeModal('adminLoginModal')" class="px-3.5 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-xl font-semibold">취소</button>
-          <button type="submit" id="adminLoginSubmitBtn" class="px-4 py-2 text-xs bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl transition">로그인</button>
+          <button type="button" onclick="closeModal('adminLoginModal')" class="px-3.5 py-2 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl font-semibold">취소</button>
+          <button type="submit" id="adminLoginSubmitBtn" class="px-4 py-2 text-xs bg-slate-900 dark:bg-blue-600 hover:opacity-90 text-white font-semibold rounded-xl transition">로그인</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- 통합 상세 열람 모달 (기록 정보 + 연동된 전체 정보 함께 표시) -->
+  <!-- 통합 상세 열람 모달 -->
   <div id="detailModal" onclick="if(event.target===this) closeModal('detailModal')" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-4">
-    <div id="detailModalContent" class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 space-y-4 shadow-2xl max-h-[88dvh] overflow-y-auto"></div>
+    <div id="detailModalContent" class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[88dvh] overflow-y-auto"></div>
   </div>
 
-  <!-- ======================================================= -->
-  <!-- MODAL A: 플레이 기록 등록/수정 모달 (고유 ID 선택 시 전체 정보 자동 연동) -->
-  <!-- ======================================================= -->
+  <!-- MODAL A: 플레이 기록 등록/수정 모달 -->
   <div id="logModal" onclick="if(event.target===this) closeModal('logModal')" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-6 space-y-4 shadow-2xl max-h-[90dvh] overflow-y-auto">
-      <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-        <h3 id="logModalTitle" class="font-bold text-base sm:text-lg text-slate-900">플레이 기록 추가</h3>
-        <button type="button" onclick="closeModal('logModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100"><i class="fa-solid fa-xmark"></i></button>
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-4 sm:p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90dvh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+        <h3 id="logModalTitle" class="font-bold text-base sm:text-lg">플레이 기록 추가</h3>
+        <button type="button" onclick="closeModal('logModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
       <form onsubmit="savePlayLog(event)" class="space-y-4 text-xs">
         <input type="hidden" id="editLogId" />
 
-        <!-- 고유 ID 선택 -> 전체 정보 탭 데이터 자동 가져오기 -->
-        <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-3 space-y-2.5">
+        <div class="bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-xl p-3 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <label class="font-bold text-blue-900"><i class="fa-solid fa-link text-blue-600 mr-1"></i>전체 정보 탭에서 테마 선택 (고유 ID 연동)</label>
-            <button type="button" onclick="closeModal('logModal'); switchMainTab('themes'); openThemeModal();" class="text-[11px] font-semibold text-blue-700 hover:underline">+ 새 테마 마스터 먼저 등록</button>
+            <label class="font-bold text-blue-900 dark:text-blue-200"><i class="fa-solid fa-link text-blue-600 mr-1"></i>정보 탭에서 테마 선택 (고유 ID 연동)</label>
+            <button type="button" onclick="closeModal('logModal'); switchMainTab('themes'); openThemeModal();" class="text-[11px] font-semibold text-blue-700 dark:text-blue-300 hover:underline">+ 새 정보 먼저 등록</button>
           </div>
-          <select id="l_theme_code" onchange="onSelectThemeCodeForLog(this.value)" class="w-full border border-blue-200 bg-white rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-500">
+          <select id="l_theme_code" onchange="onSelectThemeCodeForLog(this.value)" class="w-full border border-blue-200 dark:border-blue-800 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-2 text-xs font-semibold focus:outline-none focus:border-blue-500">
             <option value="">-- 고유 ID / 테마 선택 (선택 시 매장·테마명 및 전체 정보 자동 연동) --</option>
           </select>
 
-          <!-- 선택된 전체 정보 미리보기 카드 -->
-          <div id="linkedThemePreviewBox" class="hidden bg-white border border-blue-100 rounded-xl p-2.5 flex items-center gap-3">
-            <img id="linkedThemePoster" src="" alt="포스터" class="hidden w-12 h-16 object-cover rounded-lg border border-slate-200 shrink-0" />
+          <div id="linkedThemePreviewBox" class="hidden bg-white dark:bg-slate-900 border border-blue-100 dark:border-blue-900 rounded-xl p-2.5 flex items-center gap-3">
+            <img id="linkedThemePoster" src="" alt="포스터" class="hidden w-12 h-16 object-cover rounded-lg border border-slate-200 dark:border-slate-700 shrink-0" />
             <div class="min-w-0 flex-1 space-y-0.5 text-[11px]">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span id="linkedThemeCodeBadge" class="font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700"></span>
-                <span id="linkedThemeRegionBadge" class="font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700"></span>
-                <span id="linkedThemeGenreBadge" class="font-semibold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700"></span>
+                <span id="linkedThemeCodeBadge" class="font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800"></span>
+                <span id="linkedThemeStatusBadge" class="hidden font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">[폐업]</span>
+                <span id="linkedThemeRegionBadge" class="font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300"></span>
+                <span id="linkedThemeGenreBadge" class="font-semibold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 dark:bg-purple-950 dark:text-purple-300"></span>
               </div>
-              <p id="linkedThemeTitleLine" class="font-bold text-slate-900 truncate"></p>
-              <p id="linkedThemeMetaLine" class="text-slate-500 truncate"></p>
+              <p id="linkedThemeTitleLine" class="font-bold truncate"></p>
+              <p id="linkedThemeMetaLine" class="text-slate-500 dark:text-slate-400 truncate"></p>
             </div>
           </div>
         </div>
 
-        <!-- 기록 컬럼: 매장, 테마명 -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">매장 <span class="text-rose-500">*</span></label>
-            <input type="text" id="l_store_name" required placeholder="고유 ID 선택 시 자동 입력 (직접 수정 가능)" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">매장 <span class="text-rose-500">*</span></label>
+            <input type="text" id="l_store_name" required class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">테마명 <span class="text-rose-500">*</span></label>
-            <input type="text" id="l_theme_name" required placeholder="고유 ID 선택 시 자동 입력 (직접 수정 가능)" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">테마명 <span class="text-rose-500">*</span></label>
+            <input type="text" id="l_theme_name" required class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
         </div>
 
-        <!-- 기록 컬럼: 인원, 힌트개수, 걸린 시간, 인원추천 -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">인원</label>
-            <input type="number" id="l_headcount" placeholder="2" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">인원</label>
+            <input type="number" id="l_headcount" placeholder="2" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">힌트개수</label>
-            <input type="number" id="l_used_hints" placeholder="0" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">힌트개수</label>
+            <input type="number" id="l_used_hints" placeholder="0" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">걸린 시간</label>
-            <input type="text" id="l_elapsed_time" placeholder="예: 48분 20초" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">걸린 시간</label>
+            <input type="text" id="l_elapsed_time" placeholder="예: 48분 20초" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">인원추천</label>
-            <input type="text" id="l_recommended_headcount" placeholder="예: 2~3인" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">인원추천</label>
+            <input type="text" id="l_recommended_headcount" placeholder="예: 2~3인" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
         </div>
 
-        <!-- 기록 컬럼: 만족도, 난이도(체감), 자물쇠:장치 비중, 활동성 -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">만족도</label>
-            <input type="number" step="0.1" id="l_satisfaction" placeholder="4.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">만족도</label>
+            <input type="number" step="0.1" id="l_satisfaction" placeholder="4.5" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">난이도(체감)</label>
-            <input type="number" step="0.1" id="l_perceived_difficulty" placeholder="3.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">난이도(체감)</label>
+            <input type="number" step="0.1" id="l_perceived_difficulty" placeholder="3.5" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">자물쇠:장치 비중</label>
-            <input type="text" id="l_lock_device_ratio" placeholder="예: 5:5" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">자물쇠:장치 비중</label>
+            <input type="text" id="l_lock_device_ratio" placeholder="예: 5:5" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">활동성</label>
-            <input type="number" step="0.1" id="l_activity" placeholder="2.0" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">활동성</label>
+            <input type="number" step="0.1" id="l_activity" placeholder="2.0" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
         </div>
 
-        <!-- 기록 컬럼: 공포도, 문제만족도, 스토리, 인테리어 -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">공포도</label>
-            <input type="number" step="0.1" id="l_fear" placeholder="1.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">공포도</label>
+            <input type="number" step="0.1" id="l_fear" placeholder="1.5" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">문제만족도</label>
-            <input type="number" step="0.1" id="l_puzzle_satisfaction" placeholder="4.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">문제만족도</label>
+            <input type="number" step="0.1" id="l_puzzle_satisfaction" placeholder="4.5" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">스토리</label>
-            <input type="number" step="0.1" id="l_story" placeholder="4.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">스토리</label>
+            <input type="number" step="0.1" id="l_story" placeholder="4.5" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">인테리어</label>
-            <input type="number" step="0.1" id="l_interior" placeholder="4.5" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">인테리어</label>
+            <input type="number" step="0.1" id="l_interior" placeholder="4.5" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
         </div>
 
-        <!-- 기록 컬럼: 한줄평 -->
         <div>
-          <label class="block font-semibold text-slate-600 mb-1">한줄평</label>
-          <textarea id="l_one_line_review" rows="2" placeholder="테마에 대한 한줄평을 입력하세요" class="w-full border border-slate-200 rounded-lg px-2.5 py-2 text-xs"></textarea>
+          <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">한줄평</label>
+          <textarea id="l_one_line_review" rows="2" placeholder="테마에 대한 한줄평을 입력하세요" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-2 text-xs"></textarea>
         </div>
 
-        <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
-          <button type="button" onclick="closeModal('logModal')" class="px-4 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-xl font-semibold">취소</button>
+        <div class="pt-2 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" onclick="closeModal('logModal')" class="px-4 py-2 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl font-semibold">취소</button>
           <button type="submit" id="saveLogBtn" class="px-5 py-2 text-xs bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition">기록 저장</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- ======================================================= -->
-  <!-- MODAL B: 전체 정보 (테마 마스터) 등록/수정 모달              -->
-  <!-- ======================================================= -->
+  <!-- MODAL B: 전체 정보 (테마 마스터) 등록/수정 모달 (오픈일자, 폐업일자 선택사항 추가) -->
   <div id="themeModal" onclick="if(event.target===this) closeModal('themeModal')" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-2xl max-w-xl w-full p-4 sm:p-6 space-y-4 shadow-2xl max-h-[90dvh] overflow-y-auto">
-      <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-        <h3 id="themeModalTitle" class="font-bold text-base sm:text-lg text-slate-900">전체 정보(테마 마스터) 추가</h3>
-        <button type="button" onclick="closeModal('themeModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100"><i class="fa-solid fa-xmark"></i></button>
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full p-4 sm:p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90dvh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+        <h3 id="themeModalTitle" class="font-bold text-base sm:text-lg">전체 정보 추가</h3>
+        <button type="button" onclick="closeModal('themeModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
       <form onsubmit="saveThemeMaster(event)" class="space-y-4 text-xs">
         <input type="hidden" id="editThemeRowId" />
 
-        <!-- 포스터 이미지 파일 업로드 -->
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+        <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl p-3 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <label class="font-bold text-slate-700"><i class="fa-solid fa-image text-blue-600 mr-1"></i>포스터</label>
+            <label class="font-bold text-slate-700 dark:text-slate-200"><i class="fa-solid fa-image text-blue-600 mr-1"></i>포스터</label>
             <button type="button" onclick="clearPosterSelection()" class="text-[11px] text-rose-500 hover:underline font-semibold">포스터 제거</button>
           </div>
           <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-            <img id="posterPreviewImg" src="" alt="포스터 미리보기" class="hidden w-20 h-28 object-cover rounded-lg border border-slate-200 bg-white shrink-0" />
+            <img id="posterPreviewImg" src="" alt="포스터 미리보기" class="hidden w-20 h-28 object-cover rounded-lg border border-slate-200 dark:border-slate-700 bg-white shrink-0" />
             <div class="flex-1 space-y-1.5 min-w-0">
-              <input type="file" id="posterFileInput" accept="image/*" onchange="handlePosterFileChange(event)" class="block w-full text-xs text-slate-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer" />
-              <input type="text" id="t_poster_url" placeholder="포스터 이미지 URL (파일 업로드 시 자동 생성)" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] bg-white" />
+              <input type="file" id="posterFileInput" accept="image/*" onchange="handlePosterFileChange(event)" class="block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer" />
+              <input type="text" id="t_poster_url" placeholder="포스터 이미지 URL (파일 업로드 시 자동 생성)" class="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] bg-white dark:bg-slate-900" />
             </div>
           </div>
         </div>
 
-        <!-- 자동 부여 고유 ID 안내 + 지역, 장르 -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">고유 ID (DB 자동 부여)</label>
-            <div id="t_theme_code_display" class="w-full border border-slate-200 bg-slate-50 text-slate-500 rounded-lg px-2.5 py-1.5 text-xs font-bold">저장 시 자동 생성</div>
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">고유 ID (DB 자동 부여)</label>
+            <div id="t_theme_code_display" class="w-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-lg px-2.5 py-1.5 text-xs font-bold">저장 시 자동 생성</div>
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">지역</label>
-            <input type="text" id="t_region" placeholder="예: 강남, 광주" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">지역</label>
+            <input type="text" id="t_region" placeholder="예: 강남, 광주" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">장르</label>
-            <input type="text" id="t_genre" placeholder="예: 감성, 추리, 공포" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">장르</label>
+            <input type="text" id="t_genre" placeholder="예: 감성, 추리, 공포" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
         </div>
 
-        <!-- 매장, 테마명 -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">매장 <span class="text-rose-500">*</span></label>
-            <input type="text" id="t_store_name" required placeholder="매장명 입력" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">매장 <span class="text-rose-500">*</span></label>
+            <input type="text" id="t_store_name" required placeholder="매장명 입력" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">테마명 <span class="text-rose-500">*</span></label>
-            <input type="text" id="t_theme_name" required placeholder="테마명 입력" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">테마명 <span class="text-rose-500">*</span></label>
+            <input type="text" id="t_theme_name" required placeholder="테마명 입력" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
         </div>
 
-        <!-- 가격, 예약일자, 홈페이지 -->
+        <!-- 오픈일자 / 폐업일자 (선택사항) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">오픈일자 <span class="text-[10px] font-normal text-slate-400">(선택)</span></label>
+            <input type="date" id="t_open_date" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">폐업일자 <span class="text-[10px] font-normal text-rose-500">(입력 시 [폐업] 분류)</span></label>
+            <input type="date" id="t_closed_date" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">가격</label>
-            <input type="text" id="t_price_info" placeholder="예: 28,000원" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">가격</label>
+            <input type="text" id="t_price_info" placeholder="예: 28,000원" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">예약일자</label>
-            <input type="date" id="t_booking_date" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">예약일자</label>
+            <input type="date" id="t_booking_date" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">홈페이지</label>
-            <input type="url" id="t_homepage_url" placeholder="https://..." class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs" />
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">홈페이지</label>
+            <input type="url" id="t_homepage_url" placeholder="https://..." class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
         </div>
 
-        <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
-          <button type="button" onclick="closeModal('themeModal')" class="px-4 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-xl font-semibold">취소</button>
+        <div class="pt-2 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" onclick="closeModal('themeModal')" class="px-4 py-2 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl font-semibold">취소</button>
           <button type="submit" id="saveThemeBtn" class="px-5 py-2 text-xs bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition">전체 정보 저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL C: 아이디어 등록/수정 모달 -->
+  <div id="ideaModal" onclick="if(event.target===this) closeModal('ideaModal')" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-4 sm:p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90dvh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+        <h3 id="ideaModalTitle" class="font-bold text-base sm:text-lg">방탈출 아이디어 추가</h3>
+        <button type="button" onclick="closeModal('ideaModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="saveIdeaItem(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="editIdeaId" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">구분</label>
+            <select id="i_category" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs">
+              <option value="스토리/세계관">스토리/세계관</option>
+              <option value="장치/기믹">장치/기믹</option>
+              <option value="문제/퍼즐">문제/퍼즐</option>
+              <option value="연출/소품">연출/소품</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">아이디어 제목 <span class="text-rose-500">*</span></label>
+            <input type="text" id="i_title" required placeholder="예: 타임루프 호텔 컨셉" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">상세 아이디어 메모</label>
+          <textarea id="i_content" rows="4" placeholder="구성 방식, 장치 작동 원리, 퍼즐 연결 아이디어 등을 자유롭게 기록하세요." class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-2 text-xs"></textarea>
+        </div>
+        <div class="pt-2 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" onclick="closeModal('ideaModal')" class="px-4 py-2 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl font-semibold">취소</button>
+          <button type="submit" class="px-5 py-2 text-xs bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL D: 새 소식 등록/수정 모달 ([할인이벤트, 폐업, 신규] 머리말) -->
+  <div id="newsModal" onclick="if(event.target===this) closeModal('newsModal')" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-4 sm:p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90dvh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+        <h3 id="newsModalTitle" class="font-bold text-base sm:text-lg">새 소식 등록</h3>
+        <button type="button" onclick="closeModal('newsModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="saveNewsItem(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="editNewsId" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">머리말 <span class="text-rose-500">*</span></label>
+            <select id="n_prefix" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+              <option value="할인이벤트">[할인이벤트]</option>
+              <option value="폐업">[폐업]</option>
+              <option value="신규">[신규]</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">소식 일자</label>
+            <input type="date" id="n_news_date" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">매장명</label>
+            <input type="text" id="n_store_name" placeholder="예: 제로월드" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">테마명 (선택)</label>
+            <input type="text" id="n_theme_name" placeholder="예: 신규 테마명 또는 전 지점" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">소식 내용 <span class="text-rose-500">*</span></label>
+          <textarea id="n_content" rows="3" required placeholder="할인 기간/조건, 폐업 일자, 신규 오픈 소식 등을 입력하세요." class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-2 text-xs"></textarea>
+        </div>
+        <div class="pt-2 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" onclick="closeModal('newsModal')" class="px-4 py-2 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl font-semibold">취소</button>
+          <button type="submit" class="px-5 py-2 text-xs bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition">소식 저장</button>
         </div>
       </form>
     </div>
@@ -543,18 +706,31 @@
   </div>
 
   <script>
-    // =========================================================
-    // 1. Supabase 설정
-    // =========================================================
     const SUPABASE_URL = 'https://ieywdikmnisnbbyxzvdd.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_dQnsEjcx-5N8-FXA2DXV2Q_Lhy1TpwH';
     const POSTER_BUCKET = 'posters';
     const THEMES_TABLE = 'escape_themes';
     const LOGS_TABLE = 'escape_play_logs';
+    const IDEAS_TABLE = 'escape_ideas';
+    const NEWS_TABLE = 'escape_news';
 
     const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    // 탭 1: 플레이 기록 엑셀 매핑 (고유 ID + 15개 기록 컬럼)
+    // 정보 탭 엑셀 매핑 (오픈일자, 폐업일자 추가; 고유 ID는 DB 자동 부여)
+    const THEME_EXCEL_MAP = {
+      '포스터': 'poster_url',
+      '지역': 'region',
+      '매장': 'store_name',
+      '테마명': 'theme_name',
+      '장르': 'genre',
+      '가격': 'price_info',
+      '오픈일자': 'open_date',
+      '폐업일자': 'closed_date',
+      '홈페이지': 'homepage_url',
+      '예약일자': 'booking_date'
+    };
+
+    // 플레이 기록 탭 엑셀 매핑
     const LOG_EXCEL_MAP = {
       '고유 ID': 'theme_code',
       '매장': 'store_name',
@@ -574,23 +750,14 @@
       '한줄평': 'one_line_review'
     };
 
-    // 탭 2: 전체 정보(테마 마스터) 엑셀 매핑 (고유 ID는 DB에서 자동 부여, 선택적으로 기존 ID 수정 시만 사용)
-    const THEME_EXCEL_MAP = {
-      '포스터': 'poster_url',
-      '지역': 'region',
-      '매장': 'store_name',
-      '테마명': 'theme_name',
-      '장르': 'genre',
-      '가격': 'price_info',
-      '홈페이지': 'homepage_url',
-      '예약일자': 'booking_date'
-    };
-
     let allThemes = [];
     let allLogs = [];
-    let activeMainTab = 'logs';
+    let allIdeas = [];
+    let allNews = [];
+    let activeMainTab = 'themes';
     let logViewMode = 'card';
     let themeViewMode = 'card';
+    let newsPrefixFilter = '전체';
     let isAdminLoggedIn = false;
     let currentAdminEmail = '';
     let pendingPosterFile = null;
@@ -638,47 +805,88 @@
     }
 
     // =========================================================
-    // 2. 메인 탭 전환 (기록 정리 탭 <-> 전체 정보 탭)
+    // 다크모드 설정
+    // =========================================================
+    function syncDarkModeUI() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const icon = document.getElementById('darkModeIcon');
+      const label = document.getElementById('darkModeLabel');
+      if (icon) icon.className = isDark ? 'fa-solid fa-sun text-xs text-amber-400' : 'fa-solid fa-moon text-xs';
+      if (label) label.textContent = isDark ? '라이트모드' : '다크모드';
+    }
+
+    function toggleDarkMode() {
+      const nextDark = !document.documentElement.classList.contains('dark');
+      document.documentElement.classList.toggle('dark', nextDark);
+      try {
+        localStorage.setItem('esc_room_zaegeon_dark', nextDark ? '1' : '0');
+      } catch (e) {}
+      syncDarkModeUI();
+      showToast(nextDark ? '다크모드가 활성화되었습니다.' : '라이트모드로 전환되었습니다.');
+    }
+
+    // =========================================================
+    // 메인 탭 전환 (정보 -> 플레이 기록 -> 아이디어 -> 새 소식)
     // =========================================================
     function switchMainTab(tab) {
       activeMainTab = tab;
-      document.getElementById('tabPanel-logs').classList.toggle('hidden', tab !== 'logs');
-      document.getElementById('tabPanel-themes').classList.toggle('hidden', tab !== 'themes');
-
-      document.getElementById('mainTab-logs').className = tab === 'logs'
-        ? 'py-3 border-b-2 border-blue-600 text-blue-600 flex items-center gap-1.5 whitespace-nowrap transition'
-        : 'py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-1.5 whitespace-nowrap transition';
-
-      document.getElementById('mainTab-themes').className = tab === 'themes'
-        ? 'py-3 border-b-2 border-blue-600 text-blue-600 flex items-center gap-1.5 whitespace-nowrap transition'
-        : 'py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-1.5 whitespace-nowrap transition';
+      ['themes', 'logs', 'ideas', 'news'].forEach(t => {
+        document.getElementById(`tabPanel-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`mainTab-${t}`);
+        if (btn) {
+          btn.className = t === tab
+            ? 'py-3 border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 flex items-center gap-1.5 whitespace-nowrap transition'
+            : 'py-3 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 flex items-center gap-1.5 whitespace-nowrap transition';
+        }
+      });
 
       updateAdminToolbarLabels();
-      if (tab === 'logs') renderLogsTab();
-      else renderThemesTab();
+      if (tab === 'themes') renderThemesTab();
+      else if (tab === 'logs') renderLogsTab();
+      else if (tab === 'ideas') renderIdeasTab();
+      else if (tab === 'news') renderNewsTab();
     }
 
     function updateAdminToolbarLabels() {
-      if (activeMainTab === 'logs') {
-        document.getElementById('adminToolbarTitle').textContent = '관리자 데이터 관리 · 플레이 기록 정리 탭';
+      const excelWrap = document.getElementById('adminExcelUploadWrap');
+      const excelBtn = document.getElementById('adminExcelTemplateBtn');
+
+      if (activeMainTab === 'themes') {
+        document.getElementById('adminToolbarTitle').textContent = '관리자 데이터 관리 · 정보 탭';
+        document.getElementById('adminCreateBtnLabel').textContent = '새 정보 추가';
+        document.getElementById('adminExcelUploadLabel').textContent = '정보 엑셀 업로드 (.xlsx/.csv)';
+        document.getElementById('adminExcelTemplateLabel').textContent = '정보 양식 다운로드';
+        if (excelWrap) excelWrap.classList.remove('hidden');
+        if (excelBtn) excelBtn.classList.remove('hidden');
+      } else if (activeMainTab === 'logs') {
+        document.getElementById('adminToolbarTitle').textContent = '관리자 데이터 관리 · 플레이 기록 탭';
         document.getElementById('adminCreateBtnLabel').textContent = '새 플레이 기록 추가';
         document.getElementById('adminExcelUploadLabel').textContent = '기록 엑셀 업로드 (.xlsx/.csv)';
         document.getElementById('adminExcelTemplateLabel').textContent = '기록 양식 다운로드';
+        if (excelWrap) excelWrap.classList.remove('hidden');
+        if (excelBtn) excelBtn.classList.remove('hidden');
+      } else if (activeMainTab === 'ideas') {
+        document.getElementById('adminToolbarTitle').textContent = '관리자 데이터 관리 · 아이디어 탭';
+        document.getElementById('adminCreateBtnLabel').textContent = '새 아이디어 추가';
+        if (excelWrap) excelWrap.classList.add('hidden');
+        if (excelBtn) excelBtn.classList.add('hidden');
       } else {
-        document.getElementById('adminToolbarTitle').textContent = '관리자 데이터 관리 · 전체 정보(테마 마스터) 탭';
-        document.getElementById('adminCreateBtnLabel').textContent = '새 전체 정보 추가';
-        document.getElementById('adminExcelUploadLabel').textContent = '전체 정보 엑셀 업로드 (.xlsx/.csv)';
-        document.getElementById('adminExcelTemplateLabel').textContent = '전체 정보 양식 다운로드';
+        document.getElementById('adminToolbarTitle').textContent = '관리자 데이터 관리 · 새 소식 탭 ([할인이벤트, 폐업, 신규])';
+        document.getElementById('adminCreateBtnLabel').textContent = '새 소식 등록';
+        if (excelWrap) excelWrap.classList.add('hidden');
+        if (excelBtn) excelBtn.classList.add('hidden');
       }
     }
 
     function openActiveTabCreateModal() {
-      if (activeMainTab === 'logs') openLogModal();
-      else openThemeModal();
+      if (activeMainTab === 'themes') openThemeModal();
+      else if (activeMainTab === 'logs') openLogModal();
+      else if (activeMainTab === 'ideas') openIdeaModal();
+      else openNewsModal();
     }
 
     // =========================================================
-    // 3. 관리자 인증 (Supabase Auth)
+    // 관리자 인증 (Supabase Auth)
     // =========================================================
     async function checkAuthSession() {
       const { data } = await sbClient.auth.getSession();
@@ -701,8 +909,10 @@
       document.getElementById('adminEmailDisplay').textContent = email;
       document.getElementById('adminAuthBtnLabel').textContent = loggedIn ? '관리자 로그아웃' : '관리자 로그인';
 
-      renderLogsTab();
       renderThemesTab();
+      renderLogsTab();
+      renderIdeasTab();
+      renderNewsTab();
     }
 
     function openAdminAuthOrLogout() {
@@ -747,12 +957,16 @@
     }
 
     // =========================================================
-    // 4. DB 데이터 로드 및 고유 ID 매핑 헬퍼
+    // 데이터 로드 및 헬퍼
     // =========================================================
+    function isThemeClosed(theme) {
+      return !!(theme && theme.closed_date && String(theme.closed_date).trim() !== '');
+    }
+
     function getThemeByCode(code) {
-      if (!code) return null;
+      if (code === null || code === undefined || code === '') return null;
       const key = String(code).trim();
-      return allThemes.find(t => String(t.theme_code || '').trim() === key) || null;
+      return allThemes.find(t => String(t.theme_code ?? '').trim() === key) || null;
     }
 
     function enrichLogWithTheme(log) {
@@ -760,15 +974,35 @@
       return {
         ...log,
         _master: master,
+        _isClosed: isThemeClosed(master),
         _store: (log.store_name || master?.store_name || '').trim(),
         _theme: (log.theme_name || master?.theme_name || '').trim(),
         _region: (master?.region || '').trim(),
         _genre: (master?.genre || '').trim(),
         _poster: (master?.poster_url || '').trim(),
         _price: (master?.price_info || '').trim(),
+        _open_date: (master?.open_date || '').trim(),
+        _closed_date: (master?.closed_date || '').trim(),
         _homepage: (master?.homepage_url || '').trim(),
         _booking_date: (master?.booking_date || '').trim()
       };
+    }
+
+    async function safeOptionalSelect(tableName, orderCol, asc = false) {
+      try {
+        const { data, error } = await sbClient.from(tableName).select('*').order(orderCol, { ascending: asc });
+        if (error) throw error;
+        try {
+          localStorage.setItem(`esc_cache_${tableName}`, JSON.stringify(data || []));
+        } catch (e) {}
+        return Array.isArray(data) ? data : [];
+      } catch (e) {
+        try {
+          const cached = localStorage.getItem(`esc_cache_${tableName}`);
+          if (cached) return JSON.parse(cached);
+        } catch (err) {}
+        return [];
+      }
     }
 
     async function loadAllData() {
@@ -792,13 +1026,20 @@
         allLogs = [];
       }
 
-      document.getElementById('logsTabCountBadge').textContent = allLogs.length;
+      allIdeas = await safeOptionalSelect(IDEAS_TABLE, 'created_at', false);
+      allNews = await safeOptionalSelect(NEWS_TABLE, 'created_at', false);
+
       document.getElementById('themesTabCountBadge').textContent = allThemes.length;
+      document.getElementById('logsTabCountBadge').textContent = allLogs.length;
+      document.getElementById('ideasTabCountBadge').textContent = allIdeas.length;
+      document.getElementById('newsTabCountBadge').textContent = allNews.length;
 
       populateFilterDropdowns();
       renderStatistics();
-      renderLogsTab();
       renderThemesTab();
+      renderLogsTab();
+      renderIdeasTab();
+      renderNewsTab();
     }
 
     function populateFilterDropdowns() {
@@ -821,7 +1062,7 @@
     }
 
     // =========================================================
-    // 5. 통계 집계 (기록 탭 + 전체 정보 탭 연동)
+    // 통계 집계 (플레이 기록 탭)
     // =========================================================
     function avgOf(arr, key) {
       const nums = arr.map(r => Number(r[key])).filter(n => !isNaN(n) && n > 0);
@@ -840,19 +1081,19 @@
       const masterCount = allThemes.length;
 
       const cards = [
-        { label: '총 플레이 기록', value: `${total}건`, icon: 'fa-door-open', cls: 'text-blue-600 bg-blue-50' },
-        { label: '평균 만족도', value: avgSat, icon: 'fa-star', cls: 'text-amber-600 bg-amber-50' },
-        { label: '평균 체감난이도', value: avgDiff, icon: 'fa-gauge-high', cls: 'text-purple-600 bg-purple-50' },
-        { label: '평균 힌트개수', value: `${avgHints}개`, icon: 'fa-lightbulb', cls: 'text-emerald-600 bg-emerald-50' },
-        { label: '방문 매장 수', value: `${uniqueStores}곳`, icon: 'fa-store', cls: 'text-indigo-600 bg-indigo-50' },
-        { label: '전체 테마 등록', value: `${masterCount}개`, icon: 'fa-book-open', cls: 'text-pink-600 bg-pink-50' }
+        { label: '총 플레이 기록', value: `${total}건`, icon: 'fa-door-open', cls: 'text-blue-600 bg-blue-50 dark:bg-blue-950/60 dark:text-blue-300' },
+        { label: '평균 만족도', value: avgSat, icon: 'fa-star', cls: 'text-amber-600 bg-amber-50 dark:bg-amber-950/60 dark:text-amber-300' },
+        { label: '평균 체감난이도', value: avgDiff, icon: 'fa-gauge-high', cls: 'text-purple-600 bg-purple-50 dark:bg-purple-950/60 dark:text-purple-300' },
+        { label: '평균 힌트개수', value: `${avgHints}개`, icon: 'fa-lightbulb', cls: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300' },
+        { label: '방문 매장 수', value: `${uniqueStores}곳`, icon: 'fa-store', cls: 'text-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 dark:text-indigo-300' },
+        { label: '등록 테마 수', value: `${masterCount}개`, icon: 'fa-book-open', cls: 'text-pink-600 bg-pink-50 dark:bg-pink-950/60 dark:text-pink-300' }
       ];
 
       document.getElementById('statsSummaryGrid').innerHTML = cards.map(c => `
-        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm flex items-center justify-between gap-2">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm flex items-center justify-between gap-2">
           <div class="min-w-0">
-            <p class="text-[11px] font-medium text-slate-500 truncate">${c.label}</p>
-            <p class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5 truncate">${c.value}</p>
+            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">${c.label}</p>
+            <p class="text-lg sm:text-xl font-bold mt-0.5 truncate">${c.value}</p>
           </div>
           <span class="w-9 h-9 rounded-xl ${c.cls} flex items-center justify-center shrink-0">
             <i class="fa-solid ${c.icon} text-sm"></i>
@@ -876,6 +1117,7 @@
 
     function renderDistributionList(elId, entries, barClass) {
       const el = document.getElementById(elId);
+      if (!el) return;
       if (!entries || entries.length === 0) {
         el.innerHTML = `<p class="text-slate-400 py-2">데이터가 없습니다.</p>`;
         return;
@@ -886,10 +1128,10 @@
         return `
           <div class="space-y-1">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-medium text-slate-700 truncate">${label}</span>
-              <span class="font-bold text-slate-900 shrink-0">${cnt}회</span>
+              <span class="font-medium text-slate-700 dark:text-slate-300 truncate">${label}</span>
+              <span class="font-bold shrink-0">${cnt}회</span>
             </div>
-            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
               <div class="${barClass} h-full rounded-full" style="width: ${pct}%"></div>
             </div>
           </div>
@@ -898,18 +1140,161 @@
     }
 
     // =========================================================
-    // 6. TAB 1: 플레이 기록 렌더링
+    // TAB 1: 정보 탭 렌더링 (폐업일자 입력 시 [폐업] 자동 분류)
+    // =========================================================
+    function setThemeViewMode(mode) {
+      themeViewMode = mode;
+      document.getElementById('themesCardView').classList.toggle('hidden', mode !== 'card');
+      document.getElementById('themesTableView').classList.toggle('hidden', mode !== 'table');
+      document.getElementById('themeViewCardBtn').className = mode === 'card'
+        ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
+        : 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+      document.getElementById('themeViewTableBtn').className = mode === 'table'
+        ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
+        : 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+      renderThemesTab();
+    }
+
+    function resetThemeFilters() {
+      document.getElementById('themeSearchKeyword').value = '';
+      document.getElementById('themeFilterStatus').value = 'all';
+      document.getElementById('themeFilterRegion').value = '';
+      document.getElementById('themeFilterGenre').value = '';
+      document.getElementById('themeSortOrder').value = 'id_asc';
+      renderThemesTab();
+    }
+
+    function renderThemesTab() {
+      const kw = (document.getElementById('themeSearchKeyword').value || '').trim().toLowerCase();
+      const statusFilter = document.getElementById('themeFilterStatus').value;
+      const reg = document.getElementById('themeFilterRegion').value;
+      const gen = document.getElementById('themeFilterGenre').value;
+      const sort = document.getElementById('themeSortOrder').value;
+
+      let list = allThemes.filter(t => {
+        const closed = isThemeClosed(t);
+        if (statusFilter === 'closed' && !closed) return false;
+        if (statusFilter === 'active' && closed) return false;
+        if (reg && (t.region || '').trim() !== reg) return false;
+        if (gen && (t.genre || '').trim() !== gen) return false;
+        if (kw) {
+          const hay = [t.theme_code, t.region, t.store_name, t.theme_name, t.genre, t.price_info, t.open_date, t.closed_date].join(' ').toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      });
+
+      list.sort((a, b) => {
+        if (sort === 'id_desc') return String(b.theme_code || '').localeCompare(String(a.theme_code || ''), undefined, { numeric: true });
+        if (sort === 'open_desc') return String(b.open_date || '').localeCompare(String(a.open_date || ''));
+        if (sort === 'closed_desc') return String(b.closed_date || '').localeCompare(String(a.closed_date || ''));
+        if (sort === 'theme_asc') return String(a.theme_name || '').localeCompare(String(b.theme_name || ''));
+        return String(a.theme_code || '').localeCompare(String(b.theme_code || ''), undefined, { numeric: true });
+      });
+
+      document.getElementById('filteredThemesCount').textContent = list.length;
+
+      if (themeViewMode === 'card') {
+        const container = document.getElementById('themesCardView');
+        if (list.length === 0) {
+          container.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-xs sm:text-sm text-slate-400">등록된 테마 정보가 없습니다.</div>`;
+          return;
+        }
+        container.innerHTML = list.map(t => {
+          const closed = isThemeClosed(t);
+          const posterHtml = t.poster_url
+            ? `<img src="${t.poster_url}" alt="${t.theme_name}" class="w-full h-52 object-cover bg-slate-100 dark:bg-slate-800 ${closed ? 'grayscale opacity-75' : ''}" />`
+            : `<div class="w-full h-40 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 flex flex-col items-center justify-center text-slate-400 gap-1"><i class="fa-solid fa-image text-xl"></i><span class="text-[11px]">포스터 미등록</span></div>`;
+
+          const linkedLogsCount = allLogs.filter(l => String(l.theme_code ?? '').trim() === String(t.theme_code ?? '').trim()).length;
+
+          const adminActions = isAdminLoggedIn
+            ? `<div onclick="event.stopPropagation()" class="flex items-center gap-1.5 pt-2.5 mt-2.5 border-t border-slate-100 dark:border-slate-800">
+                 <button type="button" onclick="openThemeModal('${t.id}')" class="flex-1 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 text-slate-700 dark:text-slate-200 hover:text-blue-700 text-xs font-semibold transition"><i class="fa-solid fa-pen mr-1"></i>수정</button>
+                 <button type="button" onclick="deleteThemeMaster('${t.id}')" class="py-1.5 px-3 rounded-lg bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600 dark:text-rose-300 text-xs font-semibold transition"><i class="fa-solid fa-trash"></i></button>
+               </div>`
+            : '';
+
+          return `
+            <article class="bg-white dark:bg-slate-900 rounded-2xl border ${closed ? 'border-rose-200 dark:border-rose-900/70' : 'border-slate-200 dark:border-slate-800'} shadow-sm overflow-hidden flex flex-col justify-between">
+              <div>
+                ${posterHtml}
+                <div class="p-4 space-y-2">
+                  <div class="flex items-center justify-between gap-1.5 flex-wrap text-[11px]">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-bold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded">고유 ID #${t.theme_code ?? '-'}</span>
+                      ${closed ? `<span class="font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">[폐업]</span>` : ''}
+                    </div>
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">기록 ${linkedLogsCount}건</span>
+                  </div>
+
+                  <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
+                    ${t.region ? `<span class="font-semibold text-blue-700 bg-blue-50 dark:bg-blue-950/60 dark:text-blue-300 px-2 py-0.5 rounded">${t.region}</span>` : ''}
+                    ${t.genre ? `<span class="font-medium text-purple-700 bg-purple-50 dark:bg-purple-950/60 dark:text-purple-300 px-2 py-0.5 rounded">${t.genre}</span>` : ''}
+                  </div>
+
+                  <div>
+                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">${t.store_name || ''}</p>
+                    <h3 class="font-bold text-sm mt-0.5 line-clamp-1">${t.theme_name || ''}</h3>
+                  </div>
+
+                  <div class="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5 pt-1">
+                    ${t.price_info ? `<p>가격: <strong>${t.price_info}</strong></p>` : ''}
+                    ${t.open_date ? `<p>오픈일자: <strong>${t.open_date}</strong></p>` : ''}
+                    ${t.closed_date ? `<p class="text-rose-600 dark:text-rose-400">폐업일자: <strong>${t.closed_date}</strong></p>` : ''}
+                    ${t.booking_date ? `<p>예약일자: <strong>${t.booking_date}</strong></p>` : ''}
+                    ${t.homepage_url ? `<p><a href="${t.homepage_url}" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline font-semibold"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>홈페이지</a></p>` : ''}
+                  </div>
+                </div>
+              </div>
+              ${adminActions ? `<div class="px-4 pb-4">${adminActions}</div>` : ''}
+            </article>
+          `;
+        }).join('');
+      } else {
+        const tbody = document.getElementById('themesTableBody');
+        if (list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="13" class="py-8 text-center text-slate-400">등록된 테마 정보가 없습니다.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = list.map(t => {
+          const closed = isThemeClosed(t);
+          return `
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+              <td class="py-2.5 px-3 font-bold whitespace-nowrap">${t.theme_code != null ? '#' + t.theme_code : '-'}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${closed ? '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[10px]">[폐업]</span>' : '<span class="text-slate-400">정상</span>'}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${t.poster_url ? `<img src="${t.poster_url}" alt="포스터" class="w-9 h-12 object-cover rounded border border-slate-200 dark:border-slate-700" />` : '-'}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${t.region || '-'}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap font-medium">${t.store_name || '-'}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap font-bold">${t.theme_name || '-'}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${t.genre || '-'}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${t.price_info || '-'}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${t.open_date || '-'}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap text-rose-600 dark:text-rose-400 font-semibold">${t.closed_date || '-'}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${t.booking_date || '-'}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${t.homepage_url ? `<a href="${t.homepage_url}" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline font-semibold">링크</a>` : '-'}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${isAdminLoggedIn
+                ? `<button type="button" onclick="openThemeModal('${t.id}')" class="text-blue-600 dark:text-blue-400 hover:underline font-semibold mr-2">수정</button><button type="button" onclick="deleteThemeMaster('${t.id}')" class="text-rose-600 dark:text-rose-400 hover:underline font-semibold">삭제</button>`
+                : '<span class="text-slate-400">열람전용</span>'}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    // =========================================================
+    // TAB 2: 플레이 기록 렌더링
     // =========================================================
     function setLogViewMode(mode) {
       logViewMode = mode;
       document.getElementById('logsCardView').classList.toggle('hidden', mode !== 'card');
       document.getElementById('logsTableView').classList.toggle('hidden', mode !== 'table');
       document.getElementById('logViewCardBtn').className = mode === 'card'
-        ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs'
-        : 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800';
+        ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
+        : 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
       document.getElementById('logViewTableBtn').className = mode === 'table'
-        ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs'
-        : 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800';
+        ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
+        : 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
       renderLogsTab();
     }
 
@@ -952,48 +1337,49 @@
       if (logViewMode === 'card') {
         const container = document.getElementById('logsCardView');
         if (list.length === 0) {
-          container.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-xs sm:text-sm text-slate-400">표시할 플레이 기록이 없습니다.</div>`;
+          container.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-xs sm:text-sm text-slate-400">표시할 플레이 기록이 없습니다.</div>`;
           return;
         }
         container.innerHTML = list.map(item => {
           const posterHtml = item._poster
-            ? `<img src="${item._poster}" alt="${item._theme}" class="w-full h-44 object-cover bg-slate-100" />`
-            : `<div class="w-full h-28 bg-gradient-to-br from-slate-100 to-slate-200 flex flex-col items-center justify-center text-slate-400 gap-1"><i class="fa-solid fa-key text-lg"></i><span class="text-[11px]">포스터 미등록</span></div>`;
+            ? `<img src="${item._poster}" alt="${item._theme}" class="w-full h-44 object-cover bg-slate-100 dark:bg-slate-800" />`
+            : `<div class="w-full h-28 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 flex flex-col items-center justify-center text-slate-400 gap-1"><i class="fa-solid fa-key text-lg"></i><span class="text-[11px]">포스터 미등록</span></div>`;
 
           const adminActions = isAdminLoggedIn
-            ? `<div onclick="event.stopPropagation()" class="flex items-center gap-1.5 pt-2.5 mt-2.5 border-t border-slate-100">
-                 <button type="button" onclick="openLogModal('${item.id}')" class="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 text-xs font-semibold transition"><i class="fa-solid fa-pen mr-1"></i>기록 수정</button>
-                 <button type="button" onclick="deletePlayLog('${item.id}')" class="py-1.5 px-3 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition"><i class="fa-solid fa-trash"></i></button>
+            ? `<div onclick="event.stopPropagation()" class="flex items-center gap-1.5 pt-2.5 mt-2.5 border-t border-slate-100 dark:border-slate-800">
+                 <button type="button" onclick="openLogModal('${item.id}')" class="flex-1 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 text-slate-700 dark:text-slate-200 hover:text-blue-700 text-xs font-semibold transition"><i class="fa-solid fa-pen mr-1"></i>기록 수정</button>
+                 <button type="button" onclick="deletePlayLog('${item.id}')" class="py-1.5 px-3 rounded-lg bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600 dark:text-rose-300 text-xs font-semibold transition"><i class="fa-solid fa-trash"></i></button>
                </div>`
             : '';
 
           return `
-            <article onclick="openCombinedDetailModal('${item.id}')" class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:border-blue-300 transition overflow-hidden flex flex-col justify-between cursor-pointer">
+            <article onclick="openCombinedDetailModal('${item.id}')" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm hover:border-blue-300 transition overflow-hidden flex flex-col justify-between cursor-pointer">
               <div>
                 ${posterHtml}
                 <div class="p-4 space-y-2">
                   <div class="flex items-center justify-between gap-2 text-[11px]">
                     <div class="flex items-center gap-1.5 flex-wrap">
-                      ${item.theme_code != null ? `<span class="font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">#${item.theme_code}</span>` : ''}
-                      ${item._region ? `<span class="font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">${item._region}</span>` : ''}
-                      ${item._genre ? `<span class="font-medium text-purple-700 bg-purple-50 px-2 py-0.5 rounded">${item._genre}</span>` : ''}
+                      ${item.theme_code != null ? `<span class="font-bold bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">#${item.theme_code}</span>` : ''}
+                      ${item._isClosed ? `<span class="font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">[폐업]</span>` : ''}
+                      ${item._region ? `<span class="font-semibold text-blue-700 bg-blue-50 dark:bg-blue-950/60 dark:text-blue-300 px-2 py-0.5 rounded">${item._region}</span>` : ''}
+                      ${item._genre ? `<span class="font-medium text-purple-700 bg-purple-50 dark:bg-purple-950/60 dark:text-purple-300 px-2 py-0.5 rounded">${item._genre}</span>` : ''}
                     </div>
-                    ${item.headcount != null ? `<span class="text-slate-400 shrink-0">${item.headcount}인 플레이</span>` : ''}
+                    ${item.headcount != null ? `<span class="text-slate-400 shrink-0">${item.headcount}인</span>` : ''}
                   </div>
 
                   <div>
-                    <p class="text-[11px] font-medium text-slate-500 truncate">${item._store}</p>
-                    <h3 class="font-bold text-sm sm:text-base text-slate-900 mt-0.5 line-clamp-1">${item._theme}</h3>
+                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">${item._store}</p>
+                    <h3 class="font-bold text-sm sm:text-base mt-0.5 line-clamp-1">${item._theme}</h3>
                   </div>
 
-                  <div class="flex items-center gap-3 text-[11px] text-slate-600 flex-wrap pt-0.5">
+                  <div class="flex items-center gap-3 text-[11px] text-slate-600 dark:text-slate-300 flex-wrap pt-0.5">
                     ${item.satisfaction != null ? `<span><i class="fa-solid fa-star text-amber-400 mr-0.5"></i>만족도 <strong>${item.satisfaction}</strong></span>` : ''}
                     ${item.perceived_difficulty != null ? `<span>체감난이도 <strong>${item.perceived_difficulty}</strong></span>` : ''}
                     ${item.elapsed_time ? `<span>걸린시간 <strong>${item.elapsed_time}</strong></span>` : ''}
                     ${item.used_hints != null ? `<span>힌트 <strong>${item.used_hints}</strong></span>` : ''}
                   </div>
 
-                  ${item.one_line_review ? `<p class="text-xs text-slate-600 bg-slate-50 rounded-xl p-2.5 line-clamp-2 leading-relaxed">${item.one_line_review}</p>` : ''}
+                  ${item.one_line_review ? `<p class="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2.5 line-clamp-2 leading-relaxed">${item.one_line_review}</p>` : ''}
                 </div>
               </div>
               ${adminActions ? `<div class="px-4 pb-4">${adminActions}</div>` : ''}
@@ -1007,10 +1393,10 @@
           return;
         }
         tbody.innerHTML = list.map(item => `
-          <tr onclick="openCombinedDetailModal('${item.id}')" class="hover:bg-blue-50/50 cursor-pointer transition">
-            <td class="py-2.5 px-3 font-bold text-slate-700 whitespace-nowrap">${item.theme_code != null ? '#' + item.theme_code : '-'}</td>
+          <tr onclick="openCombinedDetailModal('${item.id}')" class="hover:bg-blue-50/50 dark:hover:bg-slate-800/50 cursor-pointer transition">
+            <td class="py-2.5 px-3 font-bold whitespace-nowrap">${item.theme_code != null ? '#' + item.theme_code : '-'}</td>
             <td class="py-2.5 px-3 whitespace-nowrap">${item._store || '-'}</td>
-            <td class="py-2.5 px-3 font-bold text-slate-900 whitespace-nowrap">${item._theme || '-'}</td>
+            <td class="py-2.5 px-3 font-bold whitespace-nowrap">${item._theme || '-'}</td>
             <td class="py-2.5 px-3 whitespace-nowrap">${item.headcount != null ? item.headcount + '명' : '-'}</td>
             <td class="py-2.5 px-3 whitespace-nowrap">${item.used_hints ?? '-'}</td>
             <td class="py-2.5 px-3 whitespace-nowrap">${item.elapsed_time || '-'}</td>
@@ -1020,139 +1406,298 @@
             <td class="py-2.5 px-3 whitespace-nowrap">${item.lock_device_ratio || '-'}</td>
             <td class="py-2.5 px-3 whitespace-nowrap">${item.activity ?? '-'} / ${item.fear ?? '-'}</td>
             <td class="py-2.5 px-3 max-w-xs truncate">${item.one_line_review || '-'}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap"><button type="button" class="text-blue-600 font-semibold hover:underline">보기</button></td>
+            <td class="py-2.5 px-3 whitespace-nowrap"><button type="button" class="text-blue-600 dark:text-blue-400 font-semibold hover:underline">보기</button></td>
           </tr>
         `).join('');
       }
     }
 
     // =========================================================
-    // 7. TAB 2: 전체 정보(테마 마스터) 렌더링
+    // TAB 3: 아이디어 탭 렌더링 & CRUD
     // =========================================================
-    function setThemeViewMode(mode) {
-      themeViewMode = mode;
-      document.getElementById('themesCardView').classList.toggle('hidden', mode !== 'card');
-      document.getElementById('themesTableView').classList.toggle('hidden', mode !== 'table');
-      document.getElementById('themeViewCardBtn').className = mode === 'card'
-        ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs'
-        : 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800';
-      document.getElementById('themeViewTableBtn').className = mode === 'table'
-        ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs'
-        : 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800';
-      renderThemesTab();
-    }
+    function renderIdeasTab() {
+      const kw = (document.getElementById('ideaSearchKeyword').value || '').trim().toLowerCase();
+      const cat = document.getElementById('ideaFilterTag').value;
 
-    function resetThemeFilters() {
-      document.getElementById('themeSearchKeyword').value = '';
-      document.getElementById('themeFilterRegion').value = '';
-      document.getElementById('themeFilterGenre').value = '';
-      document.getElementById('themeSortOrder').value = 'id_asc';
-      renderThemesTab();
-    }
-
-    function renderThemesTab() {
-      const kw = (document.getElementById('themeSearchKeyword').value || '').trim().toLowerCase();
-      const reg = document.getElementById('themeFilterRegion').value;
-      const gen = document.getElementById('themeFilterGenre').value;
-      const sort = document.getElementById('themeSortOrder').value;
-
-      let list = allThemes.filter(t => {
-        if (reg && (t.region || '').trim() !== reg) return false;
-        if (gen && (t.genre || '').trim() !== gen) return false;
+      const list = allIdeas.filter(item => {
+        if (cat && (item.category || '') !== cat) return false;
         if (kw) {
-          const hay = [t.theme_code, t.region, t.store_name, t.theme_name, t.genre, t.price_info].join(' ').toLowerCase();
+          const hay = [item.title, item.category, item.content].join(' ').toLowerCase();
           if (!hay.includes(kw)) return false;
         }
         return true;
       });
 
-      list.sort((a, b) => {
-        if (sort === 'id_desc') return String(b.theme_code || '').localeCompare(String(a.theme_code || ''), undefined, { numeric: true });
-        if (sort === 'booking_desc') return String(b.booking_date || '').localeCompare(String(a.booking_date || ''));
-        if (sort === 'theme_asc') return String(a.theme_name || '').localeCompare(String(b.theme_name || ''));
-        return String(a.theme_code || '').localeCompare(String(b.theme_code || ''), undefined, { numeric: true });
-      });
+      const container = document.getElementById('ideasListContainer');
+      if (list.length === 0) {
+        container.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-xs sm:text-sm text-slate-400">등록된 방탈출 아이디어가 없습니다.</div>`;
+        return;
+      }
 
-      document.getElementById('filteredThemesCount').textContent = list.length;
+      container.innerHTML = list.map(item => `
+        <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col justify-between gap-3">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">${item.category || '아이디어'}</span>
+              <span class="text-[10px] text-slate-400">${item.created_at ? String(item.created_at).slice(0, 10) : ''}</span>
+            </div>
+            <h3 class="font-bold text-sm sm:text-base">${item.title || ''}</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-line leading-relaxed">${item.content || ''}</p>
+          </div>
+          ${isAdminLoggedIn ? `
+            <div class="flex items-center gap-1.5 pt-2.5 border-t border-slate-100 dark:border-slate-800">
+              <button type="button" onclick="openIdeaModal('${item.id}')" class="flex-1 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 text-xs font-semibold transition">수정</button>
+              <button type="button" onclick="deleteIdeaItem('${item.id}')" class="py-1.5 px-3 rounded-lg bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600 dark:text-rose-300 text-xs font-semibold transition"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          ` : ''}
+        </article>
+      `).join('');
+    }
 
-      if (themeViewMode === 'card') {
-        const container = document.getElementById('themesCardView');
-        if (list.length === 0) {
-          container.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-xs sm:text-sm text-slate-400">등록된 전체 테마 정보가 없습니다.</div>`;
-          return;
-        }
-        container.innerHTML = list.map(t => {
-          const posterHtml = t.poster_url
-            ? `<img src="${t.poster_url}" alt="${t.theme_name}" class="w-full h-52 object-cover bg-slate-100" />`
-            : `<div class="w-full h-40 bg-gradient-to-br from-slate-100 to-slate-200 flex flex-col items-center justify-center text-slate-400 gap-1"><i class="fa-solid fa-image text-xl"></i><span class="text-[11px]">포스터 미등록</span></div>`;
-
-          const linkedLogsCount = allLogs.filter(l => String(l.theme_code || '').trim() === String(t.theme_code || '').trim()).length;
-
-          const adminActions = isAdminLoggedIn
-            ? `<div onclick="event.stopPropagation()" class="flex items-center gap-1.5 pt-2.5 mt-2.5 border-t border-slate-100">
-                 <button type="button" onclick="openThemeModal('${t.id}')" class="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 text-xs font-semibold transition"><i class="fa-solid fa-pen mr-1"></i>수정</button>
-                 <button type="button" onclick="deleteThemeMaster('${t.id}')" class="py-1.5 px-3 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition"><i class="fa-solid fa-trash"></i></button>
-               </div>`
-            : '';
-
-          return `
-            <article class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between">
-              <div>
-                ${posterHtml}
-                <div class="p-4 space-y-2">
-                  <div class="flex items-center justify-between gap-1.5 flex-wrap text-[11px]">
-                    <span class="font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded">고유 ID #${t.theme_code ?? '-'}</span>
-                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">기록 ${linkedLogsCount}건 연동</span>
-                  </div>
-
-                  <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
-                    ${t.region ? `<span class="font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">${t.region}</span>` : ''}
-                    ${t.genre ? `<span class="font-medium text-purple-700 bg-purple-50 px-2 py-0.5 rounded">${t.genre}</span>` : ''}
-                  </div>
-
-                  <div>
-                    <p class="text-[11px] font-medium text-slate-500 truncate">${t.store_name || ''}</p>
-                    <h3 class="font-bold text-sm text-slate-900 mt-0.5 line-clamp-1">${t.theme_name || ''}</h3>
-                  </div>
-
-                  <div class="text-[11px] text-slate-600 space-y-0.5 pt-1">
-                    ${t.price_info ? `<p>가격: <strong>${t.price_info}</strong></p>` : ''}
-                    ${t.booking_date ? `<p>예약일자: <strong>${t.booking_date}</strong></p>` : ''}
-                    ${t.homepage_url ? `<p><a href="${t.homepage_url}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline font-semibold"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>홈페이지</a></p>` : ''}
-                  </div>
-                </div>
-              </div>
-              ${adminActions ? `<div class="px-4 pb-4">${adminActions}</div>` : ''}
-            </article>
-          `;
-        }).join('');
+    function openIdeaModal(editId = null) {
+      if (!isAdminLoggedIn) {
+        showToast('관리자 로그인 후 이용할 수 있습니다.', true);
+        return;
+      }
+      document.getElementById('editIdeaId').value = editId || '';
+      if (editId) {
+        const target = allIdeas.find(r => String(r.id) === String(editId));
+        if (!target) return;
+        document.getElementById('ideaModalTitle').textContent = '방탈출 아이디어 수정';
+        document.getElementById('i_category').value = target.category || '스토리/세계관';
+        document.getElementById('i_title').value = target.title || '';
+        document.getElementById('i_content').value = target.content || '';
       } else {
-        const tbody = document.getElementById('themesTableBody');
-        if (list.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">등록된 전체 테마 정보가 없습니다.</td></tr>`;
-          return;
+        document.getElementById('ideaModalTitle').textContent = '방탈출 아이디어 추가';
+        document.getElementById('i_category').value = '스토리/세계관';
+        document.getElementById('i_title').value = '';
+        document.getElementById('i_content').value = '';
+      }
+      document.getElementById('ideaModal').classList.remove('hidden');
+    }
+
+    async function saveIdeaItem(e) {
+      e.preventDefault();
+      if (!isAdminLoggedIn) return;
+      const editId = document.getElementById('editIdeaId').value;
+      const payload = {
+        category: document.getElementById('i_category').value,
+        title: document.getElementById('i_title').value.trim(),
+        content: strOrNull(document.getElementById('i_content').value)
+      };
+
+      try {
+        if (editId) {
+          const { error } = await sbClient.from(IDEAS_TABLE).update(payload).eq('id', editId);
+          if (error) throw error;
+          showToast('아이디어가 수정되었습니다.');
+        } else {
+          const { error } = await sbClient.from(IDEAS_TABLE).insert(payload);
+          if (error) throw error;
+          showToast('아이디어가 저장되었습니다.');
         }
-        tbody.innerHTML = list.map(t => `
-          <tr class="hover:bg-slate-50">
-            <td class="py-2.5 px-3 font-bold text-slate-800 whitespace-nowrap">${t.theme_code != null ? '#' + t.theme_code : '-'}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap">${t.poster_url ? `<img src="${t.poster_url}" alt="포스터" class="w-9 h-12 object-cover rounded border border-slate-200" />` : '-'}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap">${t.region || '-'}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap font-medium">${t.store_name || '-'}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap font-bold text-slate-900">${t.theme_name || '-'}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap">${t.genre || '-'}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap">${t.price_info || '-'}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap">${t.booking_date || '-'}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap">${t.homepage_url ? `<a href="${t.homepage_url}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline font-semibold">링크</a>` : '-'}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap">${isAdminLoggedIn
-              ? `<button type="button" onclick="openThemeModal('${t.id}')" class="text-blue-600 hover:underline font-semibold mr-2">수정</button><button type="button" onclick="deleteThemeMaster('${t.id}')" class="text-rose-600 hover:underline font-semibold">삭제</button>`
-              : '<span class="text-slate-400">열람전용</span>'}</td>
-          </tr>
-        `).join('');
+        closeModal('ideaModal');
+        await loadAllData();
+      } catch (err) {
+        console.warn('아이디어 DB 저장 폴백:', err);
+        if (editId) {
+          allIdeas = allIdeas.map(r => String(r.id) === String(editId) ? { ...r, ...payload } : r);
+        } else {
+          allIdeas.unshift({ id: 'idea-' + Date.now(), created_at: new Date().toISOString(), ...payload });
+        }
+        localStorage.setItem(`esc_cache_${IDEAS_TABLE}`, JSON.stringify(allIdeas));
+        closeModal('ideaModal');
+        document.getElementById('ideasTabCountBadge').textContent = allIdeas.length;
+        renderIdeasTab();
+        showToast('아이디어가 저장되었습니다.');
       }
     }
 
+    async function deleteIdeaItem(id) {
+      if (!isAdminLoggedIn) return;
+      if (!confirm('이 아이디어를 삭제할까요?')) return;
+      try {
+        const { error } = await sbClient.from(IDEAS_TABLE).delete().eq('id', id);
+        if (error) throw error;
+        await loadAllData();
+      } catch (err) {
+        allIdeas = allIdeas.filter(r => String(r.id) !== String(id));
+        localStorage.setItem(`esc_cache_${IDEAS_TABLE}`, JSON.stringify(allIdeas));
+        document.getElementById('ideasTabCountBadge').textContent = allIdeas.length;
+        renderIdeasTab();
+      }
+      showToast('삭제되었습니다.');
+    }
+
     // =========================================================
-    // 8. 통합 상세 모달 (플레이 기록 + 고유 ID 연동 전체 정보 함께 열람)
+    // TAB 4: 새 소식 탭 ([할인이벤트, 폐업, 신규] 머리말)
+    // =========================================================
+    function setNewsPrefixFilter(prefix) {
+      newsPrefixFilter = prefix;
+      ['전체', '할인이벤트', '폐업', '신규'].forEach(p => {
+        const btn = document.getElementById(`newsPrefix-${p}`);
+        if (!btn) return;
+        if (p === prefix) {
+          btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 dark:bg-blue-600 text-white transition';
+        } else if (p === '할인이벤트') {
+          btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800 transition';
+        } else if (p === '폐업') {
+          btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800 transition';
+        } else if (p === '신규') {
+          btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800 transition';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition';
+        }
+      });
+      renderNewsTab();
+    }
+
+    function getNewsPrefixBadgeClass(prefix) {
+      if (prefix === '할인이벤트') return 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300';
+      if (prefix === '폐업') return 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300';
+      return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300';
+    }
+
+    function renderNewsTab() {
+      const kw = (document.getElementById('newsSearchKeyword').value || '').trim().toLowerCase();
+
+      // 정보 탭에서 폐업일자가 입력된 항목도 [폐업] 소식으로 자동 합산 표시
+      const closedThemeNews = allThemes
+        .filter(t => isThemeClosed(t))
+        .map(t => ({
+          id: `closed-theme-${t.id}`,
+          _autoClosed: true,
+          prefix: '폐업',
+          news_date: t.closed_date,
+          store_name: t.store_name,
+          theme_name: t.theme_name,
+          content: `폐업일자(${t.closed_date}) 등록에 따른 [폐업] 분류 항목`
+        }));
+
+      const combined = [...allNews, ...closedThemeNews].filter(item => {
+        if (newsPrefixFilter !== '전체' && (item.prefix || '') !== newsPrefixFilter) return false;
+        if (kw) {
+          const hay = [item.prefix, item.store_name, item.theme_name, item.content, item.news_date].join(' ').toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      });
+
+      combined.sort((a, b) => String(b.news_date || b.created_at || '').localeCompare(String(a.news_date || a.created_at || '')));
+
+      const container = document.getElementById('newsListContainer');
+      if (combined.length === 0) {
+        container.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-xs sm:text-sm text-slate-400">표시할 새 소식이 없습니다.</div>`;
+        return;
+      }
+
+      container.innerHTML = combined.map(item => {
+        const pfx = item.prefix || '신규';
+        const titleTarget = [item.store_name, item.theme_name].filter(Boolean).join(' · ');
+        return `
+          <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex items-center gap-2 flex-wrap text-xs">
+                <span class="font-bold px-2.5 py-0.5 rounded-lg ${getNewsPrefixBadgeClass(pfx)}">[${pfx}]</span>
+                ${titleTarget ? `<span class="font-bold">${titleTarget}</span>` : ''}
+                ${item.news_date ? `<span class="text-[11px] text-slate-400">${item.news_date}</span>` : ''}
+                ${item._autoClosed ? `<span class="text-[10px] text-slate-400">(정보 탭 연동)</span>` : ''}
+              </div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-line">${item.content || ''}</p>
+            </div>
+            ${isAdminLoggedIn && !item._autoClosed ? `
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="openNewsModal('${item.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 text-xs font-semibold transition">수정</button>
+                <button type="button" onclick="deleteNewsItem('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600 dark:text-rose-300 text-xs font-semibold transition"><i class="fa-solid fa-trash"></i></button>
+              </div>
+            ` : ''}
+          </article>
+        `;
+      }).join('');
+    }
+
+    function openNewsModal(editId = null) {
+      if (!isAdminLoggedIn) {
+        showToast('관리자 로그인 후 이용할 수 있습니다.', true);
+        return;
+      }
+      document.getElementById('editNewsId').value = editId || '';
+      if (editId) {
+        const target = allNews.find(r => String(r.id) === String(editId));
+        if (!target) return;
+        document.getElementById('newsModalTitle').textContent = '새 소식 수정';
+        document.getElementById('n_prefix').value = target.prefix || '신규';
+        document.getElementById('n_news_date').value = target.news_date || '';
+        document.getElementById('n_store_name').value = target.store_name || '';
+        document.getElementById('n_theme_name').value = target.theme_name || '';
+        document.getElementById('n_content').value = target.content || '';
+      } else {
+        document.getElementById('newsModalTitle').textContent = '새 소식 등록';
+        document.getElementById('n_prefix').value = '할인이벤트';
+        document.getElementById('n_news_date').value = '';
+        document.getElementById('n_store_name').value = '';
+        document.getElementById('n_theme_name').value = '';
+        document.getElementById('n_content').value = '';
+      }
+      document.getElementById('newsModal').classList.remove('hidden');
+    }
+
+    async function saveNewsItem(e) {
+      e.preventDefault();
+      if (!isAdminLoggedIn) return;
+      const editId = document.getElementById('editNewsId').value;
+      const payload = {
+        prefix: document.getElementById('n_prefix').value,
+        news_date: strOrNull(document.getElementById('n_news_date').value),
+        store_name: strOrNull(document.getElementById('n_store_name').value),
+        theme_name: strOrNull(document.getElementById('n_theme_name').value),
+        content: document.getElementById('n_content').value.trim()
+      };
+
+      try {
+        if (editId) {
+          const { error } = await sbClient.from(NEWS_TABLE).update(payload).eq('id', editId);
+          if (error) throw error;
+          showToast('새 소식이 수정되었습니다.');
+        } else {
+          const { error } = await sbClient.from(NEWS_TABLE).insert(payload);
+          if (error) throw error;
+          showToast('새 소식이 등록되었습니다.');
+        }
+        closeModal('newsModal');
+        await loadAllData();
+      } catch (err) {
+        if (editId) {
+          allNews = allNews.map(r => String(r.id) === String(editId) ? { ...r, ...payload } : r);
+        } else {
+          allNews.unshift({ id: 'news-' + Date.now(), created_at: new Date().toISOString(), ...payload });
+        }
+        localStorage.setItem(`esc_cache_${NEWS_TABLE}`, JSON.stringify(allNews));
+        closeModal('newsModal');
+        document.getElementById('newsTabCountBadge').textContent = allNews.length;
+        renderNewsTab();
+        showToast('새 소식이 저장되었습니다.');
+      }
+    }
+
+    async function deleteNewsItem(id) {
+      if (!isAdminLoggedIn) return;
+      if (!confirm('이 새 소식을 삭제할까요?')) return;
+      try {
+        const { error } = await sbClient.from(NEWS_TABLE).delete().eq('id', id);
+        if (error) throw error;
+        await loadAllData();
+      } catch (err) {
+        allNews = allNews.filter(r => String(r.id) !== String(id));
+        localStorage.setItem(`esc_cache_${NEWS_TABLE}`, JSON.stringify(allNews));
+        document.getElementById('newsTabCountBadge').textContent = allNews.length;
+        renderNewsTab();
+      }
+      showToast('삭제되었습니다.');
+    }
+
+    // =========================================================
+    // 통합 상세 모달
     // =========================================================
     function openCombinedDetailModal(logId) {
       const raw = allLogs.find(r => String(r.id) === String(logId));
@@ -1160,7 +1705,7 @@
       const item = enrichLogWithTheme(raw);
 
       const logFields = [
-        ['고유 ID', item.theme_code],
+        ['고유 ID', item.theme_code != null ? `#${item.theme_code}` : null],
         ['매장', item._store],
         ['테마명', item._theme],
         ['인원', item.headcount != null ? `${item.headcount}명` : null],
@@ -1178,48 +1723,51 @@
       ];
 
       const masterFields = [
+        ['상태', item._isClosed ? '[폐업]' : '영업중'],
         ['지역', item._region],
         ['장르', item._genre],
         ['가격', item._price],
+        ['오픈일자', item._open_date],
+        ['폐업일자', item._closed_date],
         ['예약일자', item._booking_date]
       ];
 
       const renderCards = (pairs) => pairs
         .filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== '')
         .map(([k, v]) => `
-          <div class="bg-slate-50 border border-slate-100 rounded-xl p-2.5">
+          <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-2.5">
             <span class="block text-[10px] font-semibold text-slate-400">${k}</span>
-            <span class="block text-xs font-bold text-slate-800 mt-0.5 break-words">${v}</span>
+            <span class="block text-xs font-bold mt-0.5 break-words">${v}</span>
           </div>
         `).join('');
 
       const posterBlock = item._poster
-        ? `<div class="w-full sm:w-44 shrink-0"><img src="${item._poster}" alt="${item._theme}" class="w-full rounded-xl border border-slate-200 object-cover shadow-xs" /></div>`
+        ? `<div class="w-full sm:w-44 shrink-0"><img src="${item._poster}" alt="${item._theme}" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 object-cover shadow-xs" /></div>`
         : '';
 
       const homepageLink = item._homepage
-        ? `<a href="${item._homepage}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline"><i class="fa-solid fa-arrow-up-right-from-square"></i>홈페이지 바로가기</a>`
+        ? `<a href="${item._homepage}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"><i class="fa-solid fa-arrow-up-right-from-square"></i>홈페이지 바로가기</a>`
         : '';
 
       document.getElementById('detailModalContent').innerHTML = `
-        <div class="flex items-start justify-between gap-3 pb-2 border-b border-slate-100">
+        <div class="flex items-start justify-between gap-3 pb-2 border-b border-slate-100 dark:border-slate-800">
           <div class="min-w-0">
-            <p class="text-xs font-medium text-slate-500">${item._store} ${item._region ? '· ' + item._region : ''}</p>
-            <h3 class="font-bold text-lg text-slate-900 mt-0.5 break-words">${item._theme}</h3>
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400">${item._store} ${item._region ? '· ' + item._region : ''}</p>
+            <h3 class="font-bold text-lg mt-0.5 break-words">${item._theme}</h3>
           </div>
-          <button type="button" onclick="closeModal('detailModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" onclick="closeModal('detailModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
         <div class="flex flex-col sm:flex-row gap-4">
           ${posterBlock}
           <div class="flex-1 space-y-3">
             <div>
-              <p class="text-[11px] font-bold text-blue-700 mb-1.5">플레이 기록 정보</p>
+              <p class="text-[11px] font-bold text-blue-700 dark:text-blue-400 mb-1.5">플레이 기록 정보</p>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${renderCards(logFields)}</div>
             </div>
             ${masterFields.some(([, v]) => v) ? `
               <div>
-                <p class="text-[11px] font-bold text-emerald-700 mb-1.5">전체 정보 탭 연동 데이터 (고유 ID: ${item.theme_code || '-'})</p>
+                <p class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 mb-1.5">정보 탭 연동 데이터 (고유 ID: ${item.theme_code != null ? '#' + item.theme_code : '-'})</p>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${renderCards(masterFields)}</div>
               </div>
             ` : ''}
@@ -1227,20 +1775,20 @@
         </div>
 
         ${item.one_line_review ? `
-          <div class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3 space-y-1">
-            <span class="block text-[11px] font-bold text-amber-800">한줄평</span>
-            <p class="text-xs sm:text-sm text-slate-800 whitespace-pre-line leading-relaxed">${item.one_line_review}</p>
+          <div class="bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 rounded-xl p-3 space-y-1">
+            <span class="block text-[11px] font-bold text-amber-800 dark:text-amber-300">한줄평</span>
+            <p class="text-xs sm:text-sm whitespace-pre-line leading-relaxed">${item.one_line_review}</p>
           </div>
         ` : ''}
 
-        <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
           <div>${homepageLink}</div>
           <div class="flex items-center gap-2">
             ${isAdminLoggedIn ? `
-              <button type="button" onclick="closeModal('detailModal'); openLogModal('${item.id}');" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">기록 수정</button>
-              <button type="button" onclick="closeModal('detailModal'); deletePlayLog('${item.id}');" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">삭제</button>
+              <button type="button" onclick="closeModal('detailModal'); openLogModal('${item.id}');" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-semibold">기록 수정</button>
+              <button type="button" onclick="closeModal('detailModal'); deletePlayLog('${item.id}');" class="px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600 dark:text-rose-300 text-xs font-semibold">삭제</button>
             ` : ''}
-            <button type="button" onclick="closeModal('detailModal')" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">닫기</button>
+            <button type="button" onclick="closeModal('detailModal')" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">닫기</button>
           </div>
         </div>
       `;
@@ -1249,16 +1797,18 @@
     }
 
     // =========================================================
-    // 9. 관리자 CRUD: 플레이 기록 모달 (고유 ID 선택 시 전체 정보 자동 연동)
+    // 플레이 기록 모달 (고유 ID 선택 시 정보 탭 자동 연동)
     // =========================================================
     function populateThemeSelectOptions(selectedCode = '') {
       const sel = document.getElementById('l_theme_code');
       const sorted = [...allThemes].sort((a, b) =>
-        String(a.theme_code || '').localeCompare(String(b.theme_code || ''), undefined, { numeric: true })
+        String(a.theme_code ?? '').localeCompare(String(b.theme_code ?? ''), undefined, { numeric: true })
       );
-      sel.innerHTML = `<option value="">-- 고유 ID / 테마 선택 (선택 시 전체 정보 자동 가져오기) --</option>` +
-        sorted.map(t => `<option value="${t.theme_code}">[#${t.theme_code}] ${t.store_name} - ${t.theme_name}${t.region ? ' (' + t.region + ')' : ''}</option>`).join('');
-      if (selectedCode) sel.value = selectedCode;
+      sel.innerHTML = `<option value="">-- 고유 ID / 테마 선택 (선택 시 매장·테마명 및 전체 정보 자동 가져오기) --</option>` +
+        sorted.map(t => `<option value="${t.theme_code}">[#${t.theme_code}] ${t.store_name} - ${t.theme_name}${isThemeClosed(t) ? ' [폐업]' : ''}${t.region ? ' (' + t.region + ')' : ''}</option>`).join('');
+      if (selectedCode !== null && selectedCode !== undefined && selectedCode !== '') {
+        sel.value = String(selectedCode);
+      }
     }
 
     function onSelectThemeCodeForLog(code) {
@@ -1281,11 +1831,16 @@
       }
 
       document.getElementById('linkedThemeCodeBadge').textContent = `고유 ID #${master.theme_code}`;
+      document.getElementById('linkedThemeStatusBadge').classList.toggle('hidden', !isThemeClosed(master));
       document.getElementById('linkedThemeRegionBadge').textContent = master.region || '지역 미입력';
       document.getElementById('linkedThemeGenreBadge').textContent = master.genre || '장르 미입력';
       document.getElementById('linkedThemeTitleLine').textContent = `${master.store_name} · ${master.theme_name}`;
-      document.getElementById('linkedThemeMetaLine').textContent =
-        [master.price_info ? `가격: ${master.price_info}` : '', master.booking_date ? `예약일: ${master.booking_date}` : ''].filter(Boolean).join(' · ') || '추가 정보 없음';
+      document.getElementById('linkedThemeMetaLine').textContent = [
+        master.price_info ? `가격: ${master.price_info}` : '',
+        master.open_date ? `오픈: ${master.open_date}` : '',
+        master.closed_date ? `폐업: ${master.closed_date}` : '',
+        master.booking_date ? `예약일: ${master.booking_date}` : ''
+      ].filter(Boolean).join(' · ') || '추가 정보 없음';
 
       box.classList.remove('hidden');
     }
@@ -1308,8 +1863,8 @@
         const target = allLogs.find(r => String(r.id) === String(editId));
         if (!target) return;
         document.getElementById('logModalTitle').textContent = '플레이 기록 수정';
-        populateThemeSelectOptions(target.theme_code || '');
-        onSelectThemeCodeForLog(target.theme_code || '');
+        populateThemeSelectOptions(target.theme_code ?? '');
+        onSelectThemeCodeForLog(target.theme_code ?? '');
         fields.forEach(col => {
           const el = document.getElementById(`l_${col}`);
           if (el) el.value = target[col] ?? '';
@@ -1394,7 +1949,7 @@
     }
 
     // =========================================================
-    // 10. 관리자 CRUD: 전체 정보(테마 마스터) 모달 & 포스터 업로드
+    // 정보 탭 모달 & 포스터 업로드
     // =========================================================
     function handlePosterFileChange(e) {
       const file = e.target.files?.[0] || null;
@@ -1437,16 +1992,15 @@
       document.getElementById('posterFileInput').value = '';
       document.getElementById('editThemeRowId').value = editRowId || '';
 
-      const fields = ['region', 'genre', 'store_name', 'theme_name', 'price_info', 'booking_date', 'homepage_url'];
+      const fields = ['region', 'genre', 'store_name', 'theme_name', 'open_date', 'closed_date', 'price_info', 'booking_date', 'homepage_url'];
       const codeDisp = document.getElementById('t_theme_code_display');
 
       if (editRowId) {
         const target = allThemes.find(t => String(t.id) === String(editRowId));
         if (!target) return;
-        document.getElementById('themeModalTitle').textContent = '전체 정보(테마 마스터) 수정';
+        document.getElementById('themeModalTitle').textContent = '전체 정보 수정';
         if (codeDisp) {
           codeDisp.textContent = target.theme_code != null ? `#${target.theme_code}` : '자동 부여됨';
-          codeDisp.className = 'w-full border border-blue-200 bg-blue-50 text-blue-700 rounded-lg px-2.5 py-1.5 text-xs font-bold';
         }
         fields.forEach(col => {
           const el = document.getElementById(`t_${col}`);
@@ -1461,10 +2015,9 @@
           img.classList.add('hidden');
         }
       } else {
-        document.getElementById('themeModalTitle').textContent = '전체 정보(테마 마스터) 추가';
+        document.getElementById('themeModalTitle').textContent = '전체 정보 추가';
         if (codeDisp) {
           codeDisp.textContent = 'DB 저장 시 자동 부여';
-          codeDisp.className = 'w-full border border-slate-200 bg-slate-50 text-slate-500 rounded-lg px-2.5 py-1.5 text-xs font-semibold';
         }
         fields.forEach(col => {
           const el = document.getElementById(`t_${col}`);
@@ -1489,12 +2042,16 @@
           posterUrl = await uploadPosterToStorage(pendingPosterFile);
         }
 
+        const closedDate = strOrNull(document.getElementById('t_closed_date').value);
         const payload = {
           poster_url: posterUrl || null,
           region: strOrNull(document.getElementById('t_region').value),
           store_name: document.getElementById('t_store_name').value.trim(),
           theme_name: document.getElementById('t_theme_name').value.trim(),
           genre: strOrNull(document.getElementById('t_genre').value),
+          open_date: strOrNull(document.getElementById('t_open_date').value),
+          closed_date: closedDate,
+          is_closed: !!closedDate,
           price_info: strOrNull(document.getElementById('t_price_info').value),
           homepage_url: strOrNull(document.getElementById('t_homepage_url').value),
           booking_date: strOrNull(document.getElementById('t_booking_date').value),
@@ -1505,12 +2062,12 @@
         if (editId) {
           const { error } = await sbClient.from(THEMES_TABLE).update(payload).eq('id', editId);
           if (error) throw error;
-          showToast('전체 정보가 수정되었습니다.');
+          showToast(closedDate ? '수정 완료 ([폐업] 분류 반영)' : '전체 정보가 수정되었습니다.');
         } else {
           const { data: insertedRows, error } = await sbClient.from(THEMES_TABLE).insert(payload).select('theme_code');
           if (error) throw error;
           const assignedCode = insertedRows?.[0]?.theme_code;
-          showToast(assignedCode != null ? `전체 정보 저장 완료 (고유 ID #${assignedCode} 자동 부여)` : '전체 정보가 저장되었습니다.');
+          showToast(assignedCode != null ? `저장 완료 (고유 ID #${assignedCode} 자동 부여)` : '전체 정보가 저장되었습니다.');
         }
 
         closeModal('themeModal');
@@ -1538,7 +2095,7 @@
     }
 
     // =========================================================
-    // 11. 엑셀 일괄 업로드 & 양식 다운로드 (활성 탭별 분리)
+    // 엑셀 일괄 업로드 & 양식 다운로드
     // =========================================================
     function normalizeExcelDate(val) {
       if (!val) return null;
@@ -1584,9 +2141,13 @@
           for (const row of rows) {
             const rec = { updated_at: new Date().toISOString() };
             Object.entries(THEME_EXCEL_MAP).forEach(([k, col]) => {
-              if (col === 'booking_date') rec[col] = normalizeExcelDate(row[k]);
-              else rec[col] = strOrNull(row[k]);
+              if (['open_date', 'closed_date', 'booking_date'].includes(col)) {
+                rec[col] = normalizeExcelDate(row[k]);
+              } else {
+                rec[col] = strOrNull(row[k]);
+              }
             });
+            rec.is_closed = !!rec.closed_date;
             if (!rec.store_name || !rec.theme_name) continue;
             const existingCode = numOrNull(row['고유 ID']);
             if (existingCode !== null) {
@@ -1612,8 +2173,8 @@
             if (error) throw error;
           }
 
-          statusText.textContent = `전체 정보 ${totalCount}건이 업로드되었습니다. (신규 항목 고유 ID 자동 부여)`;
-          showToast(`전체 정보 ${totalCount}건 업로드 완료`);
+          statusText.textContent = `정보 ${totalCount}건 업로드 완료 (고유 ID 자동 부여 · 폐업일자 [폐업] 반영)`;
+          showToast(`정보 ${totalCount}건 업로드 완료`);
         } else {
           const logRecords = [];
           for (const row of rows) {
@@ -1626,8 +2187,7 @@
               }
             });
 
-            // 고유 ID가 있고 매장/테마명이 비어있으면 전체 정보 탭에서 자동 채움
-            if (rec.theme_code) {
+            if (rec.theme_code !== null) {
               const master = getThemeByCode(rec.theme_code);
               if (master) {
                 if (!rec.store_name) rec.store_name = master.store_name;
@@ -1671,12 +2231,14 @@
           '테마명': '고양학개론',
           '장르': '감성/스토리',
           '가격': '26,000원',
+          '오픈일자': '2025-05-01',
+          '폐업일자': '',
           '홈페이지': 'https://esc-room-zaegeon.vercel.app/',
           '예약일자': '2026-12-01'
         }];
         const ws = XLSX.utils.json_to_sheet(sample, { header: headers });
-        XLSX.utils.book_append_sheet(wb, ws, '전체정보');
-        XLSX.writeFile(wb, 'esc-room-zaegeon_전체정보_양식.xlsx');
+        XLSX.utils.book_append_sheet(wb, ws, '정보');
+        XLSX.writeFile(wb, 'esc-room-zaegeon_정보_양식.xlsx');
       } else {
         const headers = Object.keys(LOG_EXCEL_MAP);
         const sample = [{
@@ -1703,10 +2265,8 @@
       }
     }
 
-    // =========================================================
-    // 12. 초기화
-    // =========================================================
     window.addEventListener('DOMContentLoaded', async () => {
+      syncDarkModeUI();
       await checkAuthSession();
       await loadAllData();
     });
