@@ -280,21 +280,7 @@
       <!-- 정보 표 뷰 (10. 고유 ID 미노출, 필터/정렬 순번 표시) -->
       <section id="themesTableView" class="sticky-table-wrap bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm mb-10">
         <table class="w-full text-left text-sm sm:text-base">
-          <thead class="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold">
-            <tr>
-              <th class="py-3 px-3 whitespace-nowrap bg-slate-50 dark:bg-slate-800">No.</th>
-              <th class="py-3 px-3 whitespace-nowrap">포스터</th>
-              <th class="py-3 px-3 whitespace-nowrap">지역</th>
-              <th class="py-3 px-3 whitespace-nowrap">세부지역</th>
-              <th class="py-3 px-3 whitespace-nowrap">매장</th>
-              <th class="py-3 px-3 whitespace-nowrap">테마명</th>
-              <th class="py-3 px-3 whitespace-nowrap">장르</th>
-              <th class="py-3 px-3 whitespace-nowrap">평점</th>
-              <th class="py-3 px-3 whitespace-nowrap">난이도</th>
-              <th class="py-3 px-3 whitespace-nowrap">공포도</th>
-              <th class="py-3 px-3 whitespace-nowrap">관리</th>
-            </tr>
-          </thead>
+          <thead id="themesTableHead" class="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold"></thead>
           <tbody id="themesTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
         </table>
       </section>
@@ -1004,6 +990,8 @@
     let logSortDir = 'desc';
     let logTableSortCol = null; // null이면 상단 정렬 필터 기준 사용
     let logTableSortDir = 'desc';
+    let themeTableSortCol = null; // null이면 상단 정렬 필터 기준 사용
+    let themeTableSortDir = 'desc';
 
     function syncStickyTableOffsets() {
       document.querySelectorAll('#themesTableView thead th, #logsTableView thead th').forEach(th => {
@@ -1858,15 +1846,74 @@
       renderThemesTab();
     }
 
+    function cycleThemeColumnSort(colKey) {
+      if (themeTableSortCol === colKey) {
+        if (themeTableSortDir === 'desc') {
+          themeTableSortDir = 'asc';
+        } else {
+          themeTableSortCol = null;
+          themeTableSortDir = 'desc';
+        }
+      } else {
+        themeTableSortCol = colKey;
+        themeTableSortDir = 'desc';
+      }
+      renderThemesTab();
+    }
+
+    function renderThemesTableHeader() {
+      const thead = document.getElementById('themesTableHead');
+      if (!thead) return;
+
+      const columns = [
+        { key: 'order_no', label: 'No.', title: '순번' },
+        { key: null, label: '포스터', title: '포스터' },
+        { key: 'region', label: '지역', title: '지역' },
+        { key: 'sub_region', label: '세부지역', title: '세부지역' },
+        { key: 'store_name', label: '매장', title: '매장' },
+        { key: 'theme_name', label: '테마명', title: '테마명' },
+        { key: 'genre', label: '장르', title: '장르' },
+        { key: 'rating', label: '평점', title: '평점' },
+        { key: 'difficulty', label: '난이도', title: '난이도' },
+        { key: 'fear', label: '공포도', title: '공포도' },
+        { key: null, label: '관리', title: '관리' }
+      ];
+
+      thead.innerHTML = `
+        <tr>
+          ${columns.map(c => {
+            if (!c.key) {
+              return `<th class="py-3 px-3 whitespace-nowrap bg-slate-50 dark:bg-slate-800">${escapeAttr(c.label)}</th>`;
+            }
+            const isActive = themeTableSortCol === c.key;
+            const iconCls = !isActive
+              ? 'fa-solid fa-sort text-slate-400/70'
+              : (themeTableSortDir === 'asc' ? 'fa-solid fa-sort-up text-blue-600 dark:text-blue-400' : 'fa-solid fa-sort-down text-blue-600 dark:text-blue-400');
+            const dirText = !isActive ? '정렬 전환 (내림차순/오름차순)' : (themeTableSortDir === 'asc' ? '현재 오름차순 (클릭 시 해제)' : '현재 내림차순 (클릭 시 오름차순)');
+            return `
+              <th onclick="cycleThemeColumnSort('${c.key}');" class="py-3 px-3 whitespace-nowrap bg-slate-50 dark:bg-slate-800 cursor-pointer select-none hover:text-blue-600 dark:hover:text-blue-400 transition" title="${escapeAttr(c.title + ' · ' + dirText)}">
+                <div class="inline-flex items-center gap-1.5">
+                  <span>${escapeAttr(c.label)}</span>
+                  <i class="${iconCls} text-xs"></i>
+                </div>
+              </th>
+            `;
+          }).join('')}
+        </tr>
+      `;
+    }
+
     function renderThemesTab() {
+      renderThemesTableHeader();
       const kw = (document.getElementById('themeSearchKeyword').value || '').trim().toLowerCase();
       const statusFilter = document.getElementById('themeFilterStatus').value;
       const reg = document.getElementById('themeFilterRegion').value;
       const subReg = document.getElementById('themeFilterSubRegion').value;
       const gen = document.getElementById('themeFilterGenre').value;
       const fearFilter = document.getElementById('themeFilterFear').value;
-      const sortField = document.getElementById('themeSortField').value;
-      const dirMul = themeSortDir === 'asc' ? 1 : -1;
+      const sortField = themeTableSortCol || document.getElementById('themeSortField').value;
+      const effectiveDir = themeTableSortCol ? themeTableSortDir : themeSortDir;
+      const dirMul = effectiveDir === 'asc' ? 1 : -1;
 
       let list = allThemes.map(t => ({
         ...t,
@@ -1911,6 +1958,11 @@
           const da = a.open_date || '';
           const db = b.open_date || '';
           if (da !== db) return da.localeCompare(db) * dirMul;
+          return String(a.theme_name || '').localeCompare(String(b.theme_name || ''), 'ko') * dirMul;
+        }
+        if (sortField === 'region' || sortField === 'sub_region' || sortField === 'store_name' || sortField === 'genre') {
+          const cmp = String(a[sortField] || '').localeCompare(String(b[sortField] || ''), 'ko');
+          if (cmp !== 0) return cmp * dirMul;
           return String(a.theme_name || '').localeCompare(String(b.theme_name || ''), 'ko') * dirMul;
         }
         return String(a.theme_name || '').localeCompare(String(b.theme_name || ''), 'ko') * dirMul;
@@ -3775,7 +3827,7 @@
           '난이도': 4,
           '공포도': 3,
           '가격': '28,000원',
-          '물혼가': 'O',
+          '물혼가': 'O/X',
           '혼방가': 'O(45,000원)',
           '가격메모': '평일 기준 금액',
           '플레이시간': '60분',
