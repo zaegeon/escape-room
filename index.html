@@ -864,17 +864,18 @@
           <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">소식 내용 <span class="text-rose-500">*</span></label>
           <textarea id="n_content" rows="3" required placeholder="할인 기간/조건, 폐업 일자, 신규 오픈 소식 등을 입력하세요." class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-2 text-sm"></textarea>
         </div>
-        <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl p-3 space-y-2">
+        <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl p-3 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <label class="font-bold text-slate-700 dark:text-slate-200"><i class="fa-solid fa-image text-blue-600 mr-1"></i>사진 첨부 <span class="text-xs font-normal text-slate-400">(선택)</span></label>
-            <button type="button" onclick="clearNewsImageSelection()" class="text-xs text-rose-500 hover:underline font-semibold">사진 제거</button>
+            <label class="font-bold text-slate-700 dark:text-slate-200"><i class="fa-solid fa-images text-blue-600 mr-1"></i>사진 첨부 (복수 선택 가능) <span class="text-xs font-normal text-slate-400">(선택)</span></label>
+            <button type="button" onclick="clearNewsImageSelection()" class="text-xs text-rose-500 hover:underline font-semibold">전체 사진 제거</button>
           </div>
-          <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-            <img id="newsImagePreviewImg" src="" alt="새 소식 사진 미리보기" class="hidden w-20 h-20 object-cover rounded-lg border border-slate-200 dark:border-slate-700 bg-white shrink-0" />
-            <div class="flex-1 space-y-1.5 min-w-0">
-              <input type="file" id="newsImageFileInput" accept="image/*" onchange="handleNewsImageFileChange(event)" class="block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer" />
-              <input type="text" id="n_image_url" placeholder="사진 이미지 URL (파일 업로드 시 자동 생성)" class="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900" />
+          <div class="space-y-2">
+            <input type="file" id="newsImageFileInput" accept="image/*" multiple onchange="handleNewsImageFileChange(event)" class="block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer" />
+            <div class="flex items-center gap-1.5">
+              <input type="text" id="n_image_url" placeholder="사진 이미지 URL 입력 후 추가 (여러 개 추가 가능)" class="flex-1 min-w-0 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900" />
+              <button type="button" onclick="addNewsImageUrlFromInput()" class="px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 hover:bg-blue-100 text-xs font-bold shrink-0 transition">URL 추가</button>
             </div>
+            <div id="newsImagePreviewList" class="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-1"></div>
           </div>
         </div>
         <div class="pt-2 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
@@ -979,7 +980,7 @@
     let isAdminLoggedIn = false;
     let currentAdminEmail = '';
     let pendingPosterFile = null;
-    let pendingNewsImageFile = null;
+    let newsDraftImages = []; // { src: string, file?: File, isNew?: boolean }
     let toastTimer = null;
 
     // 2. 아이디어 탭 잠금 상태
@@ -2566,6 +2567,36 @@
       return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300';
     }
 
+    function normalizeNewsImages(item) {
+      if (!item) return [];
+      const urls = [];
+      const pushVal = (v) => {
+        if (!v) return;
+        if (Array.isArray(v)) {
+          v.forEach(pushVal);
+          return;
+        }
+        const s = String(v).trim();
+        if (!s) return;
+        if (s.startsWith('[')) {
+          try {
+            const parsed = JSON.parse(s);
+            if (Array.isArray(parsed)) {
+              parsed.forEach(pushVal);
+              return;
+            }
+          } catch (e) {}
+        }
+        s.split(/\r?\n|,/).map(part => part.trim()).filter(Boolean).forEach(part => {
+          if (!urls.includes(part)) urls.push(part);
+        });
+      };
+      pushVal(item.image_urls);
+      pushVal(item.image_url);
+      pushVal(item.poster_url);
+      return urls;
+    }
+
     function renderNewsTab() {
       const kw = (document.getElementById('newsSearchKeyword').value || '').trim().toLowerCase();
 
@@ -2604,14 +2635,23 @@
         const dateRangeText = item.news_date
           ? (item.end_date ? `${item.news_date} ~ ${item.end_date}` : item.news_date)
           : (item.end_date ? `~ ${item.end_date}` : '');
-        const imgUrl = (item.image_url || item.poster_url || '').trim();
-        const thumbHtml = imgUrl
-          ? `<img src="${escapeAttr(imgUrl)}" alt="${escapeAttr(titleTarget || pfx)}" onclick="openImageLightbox('${escapeAttr(imgUrl)}', '${escapeAttr(titleTarget || pfx)}')" class="w-24 h-24 sm:w-28 sm:h-28 object-cover rounded-xl border border-slate-200 dark:border-slate-700 shrink-0 cursor-pointer hover:opacity-95 transition bg-slate-100 dark:bg-slate-800" />`
+        const imgs = normalizeNewsImages(item);
+        const galleryKey = encodeURIComponent(JSON.stringify({ urls: imgs, caption: titleTarget || pfx }));
+        const thumbsHtml = imgs.length > 0
+          ? `<div class="flex items-center gap-2 flex-wrap shrink-0">
+               ${imgs.slice(0, 4).map((u, idx) => `
+                 <div class="relative w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 shrink-0 cursor-pointer group" onclick="openNewsGalleryLightbox('${galleryKey}', ${idx})">
+                   <img src="${escapeAttr(u)}" alt="${escapeAttr(titleTarget || pfx)} ${idx + 1}" class="w-full h-full object-cover group-hover:scale-105 transition" />
+                   ${idx === 3 && imgs.length > 4 ? `<span class="absolute inset-0 bg-black/60 text-white text-xs font-extrabold flex items-center justify-center">+${imgs.length - 4}</span>` : ''}
+                 </div>
+               `).join('')}
+               ${imgs.length > 1 ? `<span class="text-xs font-bold px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${imgs.length}장</span>` : ''}
+             </div>`
           : '';
         return `
           <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-start sm:items-center gap-3.5 min-w-0">
-              ${thumbHtml}
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3.5 min-w-0">
+              ${thumbsHtml}
               <div class="space-y-1 min-w-0">
                 <div class="flex items-center gap-2 flex-wrap text-sm">
                   <span class="font-bold px-2.5 py-0.5 rounded-lg ${getNewsPrefixBadgeClass(pfx)}">[${pfx}]</span>
@@ -2632,16 +2672,34 @@
       }).join('');
     }
 
-    function openImageLightbox(url, caption = '') {
-      if (!url) return;
+    function openNewsGalleryLightbox(encodedPayload, startIdx = 0) {
+      let data = null;
+      try {
+        data = JSON.parse(decodeURIComponent(encodedPayload));
+      } catch (e) {}
+      const urls = Array.isArray(data?.urls) ? data.urls.filter(Boolean) : [];
+      if (urls.length === 0) return;
+      const idx = Math.max(0, Math.min(urls.length - 1, Number(startIdx) || 0));
+      const caption = data?.caption || '첨부 사진';
+      const currentUrl = urls[idx];
+
       document.getElementById('detailModalContent').innerHTML = `
         <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
-          <h3 class="font-bold text-base truncate">${escapeAttr(caption || '첨부 사진')}</h3>
+          <h3 class="font-bold text-base truncate">${escapeAttr(caption)} (${idx + 1} / ${urls.length})</h3>
           <button type="button" onclick="closeModal('detailModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <div class="flex items-center justify-center bg-slate-100 dark:bg-slate-800 rounded-xl p-2">
-          <img src="${escapeAttr(url)}" alt="${escapeAttr(caption || '첨부 사진')}" class="max-h-[70dvh] w-auto object-contain rounded-lg" />
+        <div class="flex items-center justify-center bg-slate-100 dark:bg-slate-800 rounded-xl p-2 relative min-h-[240px]">
+          <img src="${escapeAttr(currentUrl)}" alt="${escapeAttr(caption)} ${idx + 1}" class="max-h-[65dvh] w-auto object-contain rounded-lg" />
         </div>
+        ${urls.length > 1 ? `
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button type="button" onclick="openNewsGalleryLightbox('${encodedPayload}', ${(idx - 1 + urls.length) % urls.length})" class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold"><i class="fa-solid fa-chevron-left mr-1"></i>이전 사진</button>
+            <div class="flex items-center gap-1.5 overflow-x-auto max-w-[60%] py-1">
+              ${urls.map((u, i) => `<img src="${escapeAttr(u)}" onclick="openNewsGalleryLightbox('${encodedPayload}', ${i})" class="w-10 h-10 object-cover rounded-lg border-2 cursor-pointer shrink-0 ${i === idx ? 'border-blue-600' : 'border-transparent opacity-65 hover:opacity-100'}" />`).join('')}
+            </div>
+            <button type="button" onclick="openNewsGalleryLightbox('${encodedPayload}', ${(idx + 1) % urls.length})" class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold">다음 사진<i class="fa-solid fa-chevron-right ml-1"></i></button>
+          </div>
+        ` : ''}
         <div class="pt-1 flex justify-end">
           <button type="button" onclick="closeModal('detailModal')" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">닫기</button>
         </div>
@@ -2649,26 +2707,71 @@
       document.getElementById('detailModal').classList.remove('hidden');
     }
 
+    function openImageLightbox(url, caption = '') {
+      if (!url) return;
+      const encoded = encodeURIComponent(JSON.stringify({ urls: [url], caption }));
+      openNewsGalleryLightbox(encoded, 0);
+    }
+
+    function renderNewsDraftImagePreviews() {
+      const wrap = document.getElementById('newsImagePreviewList');
+      if (!wrap) return;
+      if (!newsDraftImages || newsDraftImages.length === 0) {
+        wrap.innerHTML = `<p class="col-span-full text-xs text-slate-400 py-1">첨부된 사진이 없습니다. (여러 장 선택 또는 URL 추가 가능)</p>`;
+        return;
+      }
+      wrap.innerHTML = newsDraftImages.map((imgObj, i) => `
+        <div class="relative group rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 aspect-square">
+          <img src="${escapeAttr(imgObj.src)}" alt="미리보기 ${i + 1}" class="w-full h-full object-cover" />
+          <button type="button" onclick="removeNewsDraftImage(${i})" title="사진 삭제" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-rose-600 text-white text-xs flex items-center justify-center shadow hover:bg-rose-700 transition">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function removeNewsDraftImage(index) {
+      if (index < 0 || index >= newsDraftImages.length) return;
+      newsDraftImages.splice(index, 1);
+      renderNewsDraftImagePreviews();
+    }
+
+    function addNewsImageUrlFromInput() {
+      const input = document.getElementById('n_image_url');
+      if (!input) return;
+      const raw = (input.value || '').trim();
+      if (!raw) return;
+      const parts = raw.split(/\r?\n|,/).map(s => s.trim()).filter(Boolean);
+      parts.forEach(u => {
+        if (!newsDraftImages.some(d => d.src === u)) {
+          newsDraftImages.push({ src: u, file: null, isNew: false });
+        }
+      });
+      input.value = '';
+      renderNewsDraftImagePreviews();
+    }
+
     function handleNewsImageFileChange(e) {
-      const file = e.target.files?.[0] || null;
-      pendingNewsImageFile = file;
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = document.getElementById('newsImagePreviewImg');
-        img.src = ev.target.result;
-        img.classList.remove('hidden');
-      };
-      reader.readAsDataURL(file);
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          newsDraftImages.push({ src: ev.target.result, file, isNew: true });
+          renderNewsDraftImagePreviews();
+        };
+        reader.readAsDataURL(file);
+      });
+      e.target.value = '';
     }
 
     function clearNewsImageSelection() {
-      pendingNewsImageFile = null;
-      document.getElementById('newsImageFileInput').value = '';
-      document.getElementById('n_image_url').value = '';
-      const img = document.getElementById('newsImagePreviewImg');
-      img.src = '';
-      img.classList.add('hidden');
+      newsDraftImages = [];
+      const fileInput = document.getElementById('newsImageFileInput');
+      const urlInput = document.getElementById('n_image_url');
+      if (fileInput) fileInput.value = '';
+      if (urlInput) urlInput.value = '';
+      renderNewsDraftImagePreviews();
     }
 
     async function uploadNewsImageToStorage(file) {
@@ -2685,8 +2788,8 @@
         showToast('관리자 로그인 후 이용할 수 있습니다.', true);
         return;
       }
-      pendingNewsImageFile = null;
       document.getElementById('newsImageFileInput').value = '';
+      document.getElementById('n_image_url').value = '';
       document.getElementById('editNewsId').value = editId || '';
       if (editId) {
         const target = allNews.find(r => String(r.id) === String(editId));
@@ -2698,16 +2801,9 @@
         document.getElementById('n_store_name').value = target.store_name || '';
         document.getElementById('n_theme_name').value = target.theme_name || '';
         document.getElementById('n_content').value = target.content || '';
-        const existingImg = (target.image_url || target.poster_url || '').trim();
-        document.getElementById('n_image_url').value = existingImg;
-        const preview = document.getElementById('newsImagePreviewImg');
-        if (existingImg) {
-          preview.src = existingImg;
-          preview.classList.remove('hidden');
-        } else {
-          preview.src = '';
-          preview.classList.add('hidden');
-        }
+        const existingImgs = normalizeNewsImages(target);
+        newsDraftImages = existingImgs.map(u => ({ src: u, file: null, isNew: false }));
+        renderNewsDraftImagePreviews();
       } else {
         document.getElementById('newsModalTitle').textContent = '새 소식 등록';
         document.getElementById('n_prefix').value = '할인이벤트';
@@ -2726,15 +2822,30 @@
       if (!isAdminLoggedIn) return;
       const editId = document.getElementById('editNewsId').value;
 
-      let imageUrl = strOrNull(document.getElementById('n_image_url').value);
-      if (pendingNewsImageFile) {
-        try {
-          imageUrl = await uploadNewsImageToStorage(pendingNewsImageFile);
-        } catch (uploadErr) {
-          imageUrl = document.getElementById('newsImagePreviewImg').src || imageUrl;
+      const typedUrl = strOrNull(document.getElementById('n_image_url').value);
+      if (typedUrl) {
+        typedUrl.split(/\r?\n|,/).map(s => s.trim()).filter(Boolean).forEach(u => {
+          if (!newsDraftImages.some(d => d.src === u)) {
+            newsDraftImages.push({ src: u, file: null, isNew: false });
+          }
+        });
+      }
+
+      const finalUrls = [];
+      for (const imgObj of newsDraftImages) {
+        if (imgObj.file) {
+          try {
+            const uploadedUrl = await uploadNewsImageToStorage(imgObj.file);
+            finalUrls.push(uploadedUrl || imgObj.src);
+          } catch (uploadErr) {
+            finalUrls.push(imgObj.src);
+          }
+        } else if (imgObj.src) {
+          finalUrls.push(imgObj.src);
         }
       }
 
+      const primaryImageUrl = finalUrls[0] || null;
       const payload = {
         prefix: document.getElementById('n_prefix').value,
         news_date: strOrNull(document.getElementById('n_news_date').value),
@@ -2742,16 +2853,17 @@
         store_name: strOrNull(document.getElementById('n_store_name').value),
         theme_name: strOrNull(document.getElementById('n_theme_name').value),
         content: document.getElementById('n_content').value.trim(),
-        image_url: imageUrl
+        image_url: primaryImageUrl,
+        image_urls: finalUrls
       };
 
       try {
         if (editId) {
           let { error } = await sbClient.from(NEWS_TABLE).update(payload).eq('id', editId);
-          if (error && (error.code === 'PGRST204' || /end_date|image_url|column .* does not exist|schema cache/i.test(error.message || ''))) {
+          if (error && (error.code === 'PGRST204' || /end_date|image_url|image_urls|column .* does not exist|schema cache/i.test(error.message || ''))) {
             const fallback = { ...payload };
             delete fallback.end_date;
-            delete fallback.image_url;
+            delete fallback.image_urls;
             const retry = await sbClient.from(NEWS_TABLE).update(fallback).eq('id', editId);
             error = retry.error;
           }
@@ -2759,10 +2871,10 @@
           showToast('새 소식이 수정되었습니다.');
         } else {
           let { error } = await sbClient.from(NEWS_TABLE).insert(payload);
-          if (error && (error.code === 'PGRST204' || /end_date|image_url|column .* does not exist|schema cache/i.test(error.message || ''))) {
+          if (error && (error.code === 'PGRST204' || /end_date|image_url|image_urls|column .* does not exist|schema cache/i.test(error.message || ''))) {
             const fallback = { ...payload };
             delete fallback.end_date;
-            delete fallback.image_url;
+            delete fallback.image_urls;
             const retry = await sbClient.from(NEWS_TABLE).insert(fallback);
             error = retry.error;
           }
