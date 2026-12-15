@@ -2286,105 +2286,135 @@
     // =========================================================
     // 통합 상세 모달 (10. 고유 ID 미노출)
     // =========================================================
+    function formatSatisfaction100(val) {
+      if (val === null || val === undefined || val === '') return null;
+      const n = Number(val);
+      if (isNaN(n)) return String(val);
+      const scaled = n <= 10 ? n * 10 : n;
+      const rounded = Math.round(scaled * 10) / 10;
+      if (Number.isInteger(rounded)) return String(rounded);
+      return rounded.toFixed(1);
+    }
+
+    function openThemeInfoByStoreOrCode(themeCode, storeName, themeName) {
+      let target = null;
+      if (themeCode !== null && themeCode !== undefined && String(themeCode).trim() !== '') {
+        target = getThemeByCode(themeCode);
+      }
+      if (!target && (storeName || themeName)) {
+        const sKey = String(storeName || '').trim().toLowerCase();
+        const tKey = String(themeName || '').trim().toLowerCase();
+        target = allThemes.find(t =>
+          (tKey && String(t.theme_name || '').trim().toLowerCase() === tKey && (!sKey || String(t.store_name || '').trim().toLowerCase() === sKey)) ||
+          (sKey && tKey && String(t.store_name || '').trim().toLowerCase().includes(sKey) && String(t.theme_name || '').trim().toLowerCase().includes(tKey))
+        ) || null;
+      }
+      closeModal('detailModal');
+      switchMainTab('themes');
+      if (target) {
+        openThemeInfoModal(target.id);
+      } else {
+        const searchInput = document.getElementById('themeSearchKeyword');
+        if (searchInput) {
+          searchInput.value = themeName || storeName || '';
+          renderThemesTab();
+        }
+        showToast('연동된 테마 정보를 찾지 못해 정보 탭에서 검색했습니다.', true);
+      }
+    }
+
     function openCombinedDetailModal(logId) {
       const raw = allLogs.find(r => String(r.id) === String(logId));
       if (!raw) return;
       const item = enrichLogWithTheme(raw);
 
+      const sameThemeLogs = allLogs
+        .filter(r => {
+          if (item.theme_code !== null && item.theme_code !== undefined && String(item.theme_code).trim() !== '') {
+            return String(r.theme_code ?? '').trim() === String(item.theme_code).trim();
+          }
+          return String(r.store_name || '').trim() === item._store && String(r.theme_name || '').trim() === item._theme;
+        })
+        .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
+      const playSeqIdx = sameThemeLogs.findIndex(r => String(r.id) === String(raw.id));
+      const playNumber = item.play_no != null ? item.play_no : (playSeqIdx >= 0 ? playSeqIdx + 1 : 1);
+
+      const sat100Str = formatSatisfaction100(item.satisfaction);
+
       const logFields = [
-        ['매장', item._store],
-        ['테마명', item._theme],
-        ['인원', item.headcount != null ? `${item.headcount}명` : null],
-        ['힌트개수', item.used_hints != null ? `${item.used_hints}개` : null],
-        ['걸린 시간', item.elapsed_time],
-        ['평점(만족도)', item.satisfaction != null ? Number(item.satisfaction).toFixed(2) : null],
-        ['난이도(체감)', item.perceived_difficulty != null ? formatIntLevel(item.perceived_difficulty) : null],
-        ['인원추천', item.recommended_headcount],
-        ['자물쇠:장치 비중', item.lock_device_ratio],
-        ['활동성', item.activity],
-        ['공포도', item.fear],
-        ['문제만족도', item.puzzle_satisfaction],
-        ['스토리', item.story],
-        ['인테리어', item.interior]
+        { label: '플레이번호', value: `${playNumber}.`, colorCls: '' },
+        { label: '인원', value: item.headcount != null ? `${item.headcount}명` : null, colorCls: '' },
+        { label: '힌트개수', value: item.used_hints != null ? `${item.used_hints}개` : null, colorCls: '' },
+        { label: '시간', value: item.elapsed_time, colorCls: '' },
+        { label: '💯 만족도', value: sat100Str, colorCls: getRatingColorClass(item.satisfaction) },
+        { label: '🕵️ 난이도', value: item.perceived_difficulty != null ? formatIntLevel(item.perceived_difficulty) : null, colorCls: getDifficultyColorClass(item.perceived_difficulty) },
+        { label: '👨‍👩‍👧‍👦 인원추', value: item.recommended_headcount, colorCls: '' },
+        { label: '🔒 자물쇠:장치 비중', value: item.lock_device_ratio, colorCls: '' },
+        { label: '🏃‍➡️ 활동성', value: item.activity != null ? formatIntLevel(item.activity) : null, colorCls: '' },
+        { label: '👻 공포도', value: item.fear != null ? formatIntLevel(item.fear) : null, colorCls: getFearColorClass(item.fear) },
+        { label: '😊 문제만족도', value: item.puzzle_satisfaction != null ? formatIntLevel(item.puzzle_satisfaction) : null, colorCls: '' },
+        { label: '📖 스토리', value: item.story != null ? formatIntLevel(item.story) : null, colorCls: '' },
+        { label: '🏞️ 인테리어', value: item.interior != null ? formatIntLevel(item.interior) : null, colorCls: '' }
       ];
 
-      const masterFields = [
-        ['영업 상태', item._isClosed ? '미운영' : '영업중'],
-        ['지역', item._region],
-        ['세부지역', item._sub_region],
-        ['장르', item._genre],
-        ['가격', item._price],
-        ['오픈일자', item._open_date],
-        ['폐업일자', item._closed_date],
-        ['예약일자', item._booking_date]
-      ];
-
-      const renderCards = (pairs) => pairs
-        .filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== '')
-        .map(([k, v]) => {
-          let valColorCls = '';
-          if (k === '평점(만족도)') valColorCls = getRatingColorClass(item.satisfaction);
-          else if (k === '난이도(체감)') valColorCls = getDifficultyColorClass(item.perceived_difficulty);
-          else if (k === '공포도') valColorCls = getFearColorClass(item.fear);
-          return `
+      const renderCards = (fields) => fields
+        .filter(f => f.value !== null && f.value !== undefined && String(f.value).trim() !== '')
+        .map(f => `
           <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-2.5">
-            <span class="block text-xs font-semibold text-slate-400">${k}</span>
-            <span class="block text-sm font-bold ${valColorCls} mt-0.5 break-words">${v}</span>
+            <span class="block text-xs font-semibold text-slate-400">${f.label}</span>
+            <span class="block text-sm font-bold ${f.colorCls} mt-0.5 break-words">${escapeAttr(f.value)}</span>
           </div>
-        `;
-        }).join('');
+        `).join('');
 
-      const posterBlock = item._poster
-        ? `<div class="w-full sm:w-44 shrink-0"><img src="${item._poster}" alt="${item._theme}" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 object-cover shadow-xs" /></div>`
-        : '';
+      const infoTabLinkHtml = `
+        <button type="button" onclick="openThemeInfoByStoreOrCode('${escapeAttr(item.theme_code ?? '')}', '${escapeAttr(item._store)}', '${escapeAttr(item._theme)}')" class="w-full py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition">
+          <i class="fa-solid fa-up-right-from-square"></i><span>[정보]탭</span>
+        </button>
+      `;
 
-      const homepageLink = item._homepage
-        ? `<a href="${item._homepage}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline"><i class="fa-solid fa-arrow-up-right-from-square"></i>홈페이지 바로가기</a>`
-        : '';
+      const posterBlock = `
+        <div class="w-full sm:w-44 shrink-0 space-y-2">
+          ${item._poster
+            ? `<img src="${escapeAttr(item._poster)}" alt="${escapeAttr(item._theme)}" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 object-cover shadow-xs" />`
+            : `<div class="w-full h-52 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex flex-col items-center justify-center text-slate-400 gap-1"><i class="fa-solid fa-image text-2xl"></i><span class="text-xs">포스터 없음</span></div>`
+          }
+          ${infoTabLinkHtml}
+        </div>
+      `;
 
       const regionSub = [item._region, item._sub_region && item._sub_region !== '전체' ? item._sub_region : ''].filter(Boolean).join(' · ');
 
       document.getElementById('detailModalContent').innerHTML = `
         <div class="flex items-start justify-between gap-3 pb-2 border-b border-slate-100 dark:border-slate-800">
           <div class="min-w-0">
-            <p class="text-sm font-medium text-slate-500 dark:text-slate-400">${item._store} ${regionSub ? '· ' + regionSub : ''}</p>
-            <h3 class="font-bold text-lg mt-0.5 break-words">${item._theme}</h3>
+            <p class="text-sm font-medium text-slate-500 dark:text-slate-400">${escapeAttr(item._store)} ${regionSub ? '· ' + escapeAttr(regionSub) : ''}</p>
+            <h3 class="font-bold text-lg mt-0.5 break-words">${escapeAttr(item._theme)}</h3>
           </div>
           <button type="button" onclick="closeModal('detailModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
         <div class="flex flex-col sm:flex-row gap-4">
           ${posterBlock}
-          <div class="flex-1 space-y-3">
+          <div class="flex-1 space-y-3 min-w-0">
             <div>
               <p class="text-sm font-bold text-blue-700 dark:text-blue-400 mb-1.5">플레이 기록 정보</p>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${renderCards(logFields)}</div>
             </div>
-            ${masterFields.some(([, v]) => v) ? `
-              <div>
-                <p class="text-sm font-bold text-emerald-700 dark:text-emerald-400 mb-1.5">정보 탭 연동 데이터</p>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${renderCards(masterFields)}</div>
+            ${item.one_line_review ? `
+              <div class="bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 rounded-xl p-3 space-y-1">
+                <span class="block text-sm font-bold text-amber-800 dark:text-amber-300">한줄평</span>
+                <p class="text-sm whitespace-pre-line leading-relaxed">${escapeAttr(item.one_line_review)}</p>
               </div>
             ` : ''}
           </div>
         </div>
 
-        ${item.one_line_review ? `
-          <div class="bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 rounded-xl p-3 space-y-1">
-            <span class="block text-sm font-bold text-amber-800 dark:text-amber-300">한줄평</span>
-            <p class="text-sm whitespace-pre-line leading-relaxed">${item.one_line_review}</p>
-          </div>
-        ` : ''}
-
-        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
-          <div>${homepageLink}</div>
-          <div class="flex items-center gap-2">
-            ${isAdminLoggedIn ? `
-              <button type="button" onclick="closeModal('detailModal'); openLogModal('${item.id}');" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-sm font-semibold">기록 수정</button>
-              <button type="button" onclick="closeModal('detailModal'); deletePlayLog('${item.id}');" class="px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600 dark:text-rose-300 text-sm font-semibold">삭제</button>
-            ` : ''}
-            <button type="button" onclick="closeModal('detailModal')" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">닫기</button>
-          </div>
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2 flex-wrap">
+          ${isAdminLoggedIn ? `
+            <button type="button" onclick="closeModal('detailModal'); openLogModal('${item.id}');" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-sm font-semibold">기록 수정</button>
+            <button type="button" onclick="closeModal('detailModal'); deletePlayLog('${item.id}');" class="px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600 dark:text-rose-300 text-sm font-semibold">삭제</button>
+          ` : ''}
+          <button type="button" onclick="closeModal('detailModal')" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">닫기</button>
         </div>
       `;
 
