@@ -484,11 +484,11 @@
           </div>
         </div>
 
-        <!-- 고유 ID, 지역, 장르 -->
+        <!-- 자동 부여 고유 ID 안내 + 지역, 장르 -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">고유 ID <span class="text-rose-500">*</span></label>
-            <input type="text" id="t_theme_code" required placeholder="예: T-001 또는 1" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold" />
+            <label class="block font-semibold text-slate-600 mb-1">고유 ID (DB 자동 부여)</label>
+            <div id="t_theme_code_display" class="w-full border border-slate-200 bg-slate-50 text-slate-500 rounded-lg px-2.5 py-1.5 text-xs font-bold">저장 시 자동 생성</div>
           </div>
           <div>
             <label class="block font-semibold text-slate-600 mb-1">지역</label>
@@ -574,9 +574,8 @@
       '한줄평': 'one_line_review'
     };
 
-    // 탭 2: 전체 정보(테마 마스터) 엑셀 매핑 (고유 ID + 8개 전체 정보 컬럼)
+    // 탭 2: 전체 정보(테마 마스터) 엑셀 매핑 (고유 ID는 DB에서 자동 부여, 선택적으로 기존 ID 수정 시만 사용)
     const THEME_EXCEL_MAP = {
-      '고유 ID': 'theme_code',
       '포스터': 'poster_url',
       '지역': 'region',
       '매장': 'store_name',
@@ -975,7 +974,7 @@
                 <div class="p-4 space-y-2">
                   <div class="flex items-center justify-between gap-2 text-[11px]">
                     <div class="flex items-center gap-1.5 flex-wrap">
-                      ${item.theme_code ? `<span class="font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">${item.theme_code}</span>` : ''}
+                      ${item.theme_code != null ? `<span class="font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">#${item.theme_code}</span>` : ''}
                       ${item._region ? `<span class="font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">${item._region}</span>` : ''}
                       ${item._genre ? `<span class="font-medium text-purple-700 bg-purple-50 px-2 py-0.5 rounded">${item._genre}</span>` : ''}
                     </div>
@@ -1009,7 +1008,7 @@
         }
         tbody.innerHTML = list.map(item => `
           <tr onclick="openCombinedDetailModal('${item.id}')" class="hover:bg-blue-50/50 cursor-pointer transition">
-            <td class="py-2.5 px-3 font-bold text-slate-700 whitespace-nowrap">${item.theme_code || '-'}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-700 whitespace-nowrap">${item.theme_code != null ? '#' + item.theme_code : '-'}</td>
             <td class="py-2.5 px-3 whitespace-nowrap">${item._store || '-'}</td>
             <td class="py-2.5 px-3 font-bold text-slate-900 whitespace-nowrap">${item._theme || '-'}</td>
             <td class="py-2.5 px-3 whitespace-nowrap">${item.headcount != null ? item.headcount + '명' : '-'}</td>
@@ -1102,7 +1101,7 @@
                 ${posterHtml}
                 <div class="p-4 space-y-2">
                   <div class="flex items-center justify-between gap-1.5 flex-wrap text-[11px]">
-                    <span class="font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded">ID: ${t.theme_code || '-'}</span>
+                    <span class="font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded">고유 ID #${t.theme_code ?? '-'}</span>
                     <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">기록 ${linkedLogsCount}건 연동</span>
                   </div>
 
@@ -1135,7 +1134,7 @@
         }
         tbody.innerHTML = list.map(t => `
           <tr class="hover:bg-slate-50">
-            <td class="py-2.5 px-3 font-bold text-slate-800 whitespace-nowrap">${t.theme_code || '-'}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-800 whitespace-nowrap">${t.theme_code != null ? '#' + t.theme_code : '-'}</td>
             <td class="py-2.5 px-3 whitespace-nowrap">${t.poster_url ? `<img src="${t.poster_url}" alt="포스터" class="w-9 h-12 object-cover rounded border border-slate-200" />` : '-'}</td>
             <td class="py-2.5 px-3 whitespace-nowrap">${t.region || '-'}</td>
             <td class="py-2.5 px-3 whitespace-nowrap font-medium">${t.store_name || '-'}</td>
@@ -1258,7 +1257,7 @@
         String(a.theme_code || '').localeCompare(String(b.theme_code || ''), undefined, { numeric: true })
       );
       sel.innerHTML = `<option value="">-- 고유 ID / 테마 선택 (선택 시 전체 정보 자동 가져오기) --</option>` +
-        sorted.map(t => `<option value="${t.theme_code}">[${t.theme_code}] ${t.store_name} - ${t.theme_name}${t.region ? ' (' + t.region + ')' : ''}</option>`).join('');
+        sorted.map(t => `<option value="${t.theme_code}">[#${t.theme_code}] ${t.store_name} - ${t.theme_name}${t.region ? ' (' + t.region + ')' : ''}</option>`).join('');
       if (selectedCode) sel.value = selectedCode;
     }
 
@@ -1281,7 +1280,7 @@
         posterEl.classList.add('hidden');
       }
 
-      document.getElementById('linkedThemeCodeBadge').textContent = `ID: ${master.theme_code}`;
+      document.getElementById('linkedThemeCodeBadge').textContent = `고유 ID #${master.theme_code}`;
       document.getElementById('linkedThemeRegionBadge').textContent = master.region || '지역 미입력';
       document.getElementById('linkedThemeGenreBadge').textContent = master.genre || '장르 미입력';
       document.getElementById('linkedThemeTitleLine').textContent = `${master.store_name} · ${master.theme_name}`;
@@ -1336,7 +1335,7 @@
       btn.disabled = true;
 
       try {
-        const selectedCode = strOrNull(document.getElementById('l_theme_code').value);
+        const selectedCode = numOrNull(document.getElementById('l_theme_code').value);
         const master = getThemeByCode(selectedCode);
 
         const payload = {
@@ -1438,12 +1437,17 @@
       document.getElementById('posterFileInput').value = '';
       document.getElementById('editThemeRowId').value = editRowId || '';
 
-      const fields = ['theme_code', 'region', 'genre', 'store_name', 'theme_name', 'price_info', 'booking_date', 'homepage_url'];
+      const fields = ['region', 'genre', 'store_name', 'theme_name', 'price_info', 'booking_date', 'homepage_url'];
+      const codeDisp = document.getElementById('t_theme_code_display');
 
       if (editRowId) {
         const target = allThemes.find(t => String(t.id) === String(editRowId));
         if (!target) return;
         document.getElementById('themeModalTitle').textContent = '전체 정보(테마 마스터) 수정';
+        if (codeDisp) {
+          codeDisp.textContent = target.theme_code != null ? `#${target.theme_code}` : '자동 부여됨';
+          codeDisp.className = 'w-full border border-blue-200 bg-blue-50 text-blue-700 rounded-lg px-2.5 py-1.5 text-xs font-bold';
+        }
         fields.forEach(col => {
           const el = document.getElementById(`t_${col}`);
           if (el) el.value = target[col] ?? '';
@@ -1458,6 +1462,10 @@
         }
       } else {
         document.getElementById('themeModalTitle').textContent = '전체 정보(테마 마스터) 추가';
+        if (codeDisp) {
+          codeDisp.textContent = 'DB 저장 시 자동 부여';
+          codeDisp.className = 'w-full border border-slate-200 bg-slate-50 text-slate-500 rounded-lg px-2.5 py-1.5 text-xs font-semibold';
+        }
         fields.forEach(col => {
           const el = document.getElementById(`t_${col}`);
           if (el) el.value = '';
@@ -1482,7 +1490,6 @@
         }
 
         const payload = {
-          theme_code: document.getElementById('t_theme_code').value.trim(),
           poster_url: posterUrl || null,
           region: strOrNull(document.getElementById('t_region').value),
           store_name: document.getElementById('t_store_name').value.trim(),
@@ -1500,9 +1507,10 @@
           if (error) throw error;
           showToast('전체 정보가 수정되었습니다.');
         } else {
-          const { error } = await sbClient.from(THEMES_TABLE).upsert(payload, { onConflict: 'theme_code' });
+          const { data: insertedRows, error } = await sbClient.from(THEMES_TABLE).insert(payload).select('theme_code');
           if (error) throw error;
-          showToast('전체 정보가 저장되었습니다.');
+          const assignedCode = insertedRows?.[0]?.theme_code;
+          showToast(assignedCode != null ? `전체 정보 저장 완료 (고유 ID #${assignedCode} 자동 부여)` : '전체 정보가 저장되었습니다.');
         }
 
         closeModal('themeModal');
@@ -1571,33 +1579,47 @@
         }
 
         if (activeMainTab === 'themes') {
-          const themeRecords = [];
+          const withCode = [];
+          const withoutCode = [];
           for (const row of rows) {
             const rec = { updated_at: new Date().toISOString() };
             Object.entries(THEME_EXCEL_MAP).forEach(([k, col]) => {
               if (col === 'booking_date') rec[col] = normalizeExcelDate(row[k]);
               else rec[col] = strOrNull(row[k]);
             });
-            if (!rec.theme_code || !rec.store_name || !rec.theme_name) continue;
-            themeRecords.push(rec);
+            if (!rec.store_name || !rec.theme_name) continue;
+            const existingCode = numOrNull(row['고유 ID']);
+            if (existingCode !== null) {
+              rec.theme_code = existingCode;
+              withCode.push(rec);
+            } else {
+              withoutCode.push(rec);
+            }
           }
 
-          if (themeRecords.length === 0) {
-            statusText.textContent = "'고유 ID', '매장', '테마명'이 포함된 유효한 행이 없습니다.";
+          const totalCount = withCode.length + withoutCode.length;
+          if (totalCount === 0) {
+            statusText.textContent = "'매장'과 '테마명'이 포함된 유효한 행이 없습니다.";
             return;
           }
 
-          const { error } = await sbClient.from(THEMES_TABLE).upsert(themeRecords, { onConflict: 'theme_code' });
-          if (error) throw error;
+          if (withCode.length > 0) {
+            const { error } = await sbClient.from(THEMES_TABLE).upsert(withCode, { onConflict: 'theme_code' });
+            if (error) throw error;
+          }
+          if (withoutCode.length > 0) {
+            const { error } = await sbClient.from(THEMES_TABLE).insert(withoutCode);
+            if (error) throw error;
+          }
 
-          statusText.textContent = `전체 정보 ${themeRecords.length}건이 업로드되었습니다.`;
-          showToast(`전체 정보 ${themeRecords.length}건 업로드 완료`);
+          statusText.textContent = `전체 정보 ${totalCount}건이 업로드되었습니다. (신규 항목 고유 ID 자동 부여)`;
+          showToast(`전체 정보 ${totalCount}건 업로드 완료`);
         } else {
           const logRecords = [];
           for (const row of rows) {
             const rec = { updated_at: new Date().toISOString() };
             Object.entries(LOG_EXCEL_MAP).forEach(([k, col]) => {
-              if (['headcount', 'used_hints', 'satisfaction', 'perceived_difficulty', 'activity', 'fear', 'puzzle_satisfaction', 'story', 'interior'].includes(col)) {
+              if (['theme_code', 'headcount', 'used_hints', 'satisfaction', 'perceived_difficulty', 'activity', 'fear', 'puzzle_satisfaction', 'story', 'interior'].includes(col)) {
                 rec[col] = numOrNull(row[k]);
               } else {
                 rec[col] = strOrNull(row[k]);
@@ -1643,7 +1665,6 @@
       if (activeMainTab === 'themes') {
         const headers = Object.keys(THEME_EXCEL_MAP);
         const sample = [{
-          '고유 ID': 'T-001',
           '포스터': '',
           '지역': '광주',
           '매장': '예시 매장',
@@ -1659,7 +1680,7 @@
       } else {
         const headers = Object.keys(LOG_EXCEL_MAP);
         const sample = [{
-          '고유 ID': 'T-001',
+          '고유 ID': 1,
           '매장': '예시 매장',
           '테마명': '고양학개론',
           '인원': 2,
