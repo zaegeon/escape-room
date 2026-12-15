@@ -533,7 +533,7 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">만족도</label>
-            <input type="number" step="0.1" id="l_satisfaction" placeholder="4.5" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
+            <input type="number" step="0.01" id="l_satisfaction" placeholder="4.55" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
           <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">난이도(체감)</label>
@@ -643,7 +643,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">평점</label>
-            <input type="number" step="0.1" id="t_rating" placeholder="예: 4.8" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
+            <input type="number" step="0.01" id="t_rating" placeholder="예: 4.85" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-xs" />
           </div>
           <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">난이도</label>
@@ -1606,7 +1606,7 @@
                   <div class="flex items-center justify-between gap-1.5 flex-wrap text-[11px]">
                     <span class="font-bold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded">#${orderNum}</span>
                     <div class="flex items-center gap-2 font-semibold">
-                      ${t._avgRating != null ? `<span>평점 <strong>${t._avgRating.toFixed(1)}</strong></span>` : '<span>평점 <strong>-</strong></span>'}
+                      ${t._avgRating != null ? `<span>평점 <strong>${t._avgRating.toFixed(2)}</strong></span>` : '<span>평점 <strong>-</strong></span>'}
                       ${t._avgDifficulty != null ? `<span>난이도 <strong>${t._avgDifficulty.toFixed(1)}</strong></span>` : '<span>난이도 <strong>-</strong></span>'}
                     </div>
                   </div>
@@ -1644,7 +1644,7 @@
               <td class="py-2.5 px-3 whitespace-nowrap font-medium">${t.store_name || '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap font-bold cursor-pointer hover:text-blue-600 dark:hover:text-blue-400" onclick="openThemeInfoModal('${t.id}')">${t.theme_name || '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap">${t.genre || '-'}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap font-semibold text-amber-600">${t._avgRating != null ? t._avgRating.toFixed(1) : '-'}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap font-semibold text-amber-600">${t._avgRating != null ? t._avgRating.toFixed(2) : '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap font-semibold">${t._avgDifficulty != null ? t._avgDifficulty.toFixed(1) : '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap">${isAdminLoggedIn
                 ? `<button type="button" onclick="openThemeModal('${t.id}')" class="text-blue-600 dark:text-blue-400 hover:underline font-semibold mr-2">수정</button><button type="button" onclick="deleteThemeMaster('${t.id}')" class="text-rose-600 dark:text-rose-400 hover:underline font-semibold">삭제</button>`
@@ -1770,7 +1770,7 @@
                   </div>
 
                   <div class="flex items-center gap-3 text-[11px] text-slate-600 dark:text-slate-300 flex-wrap pt-0.5">
-                    ${item.satisfaction != null ? `<span><i class="fa-solid fa-star text-amber-400 mr-0.5"></i>평점 <strong>${item.satisfaction}</strong></span>` : ''}
+                    ${item.satisfaction != null ? `<span><i class="fa-solid fa-star text-amber-400 mr-0.5"></i>평점 <strong>${Number(item.satisfaction).toFixed(2)}</strong></span>` : ''}
                     ${item.perceived_difficulty != null ? `<span>체감난이도 <strong>${item.perceived_difficulty}</strong></span>` : ''}
                     ${item.elapsed_time ? `<span>걸린시간 <strong>${item.elapsed_time}</strong></span>` : ''}
                     ${item.used_hints != null ? `<span>힌트 <strong>${item.used_hints}</strong></span>` : ''}
@@ -1799,7 +1799,7 @@
               <td class="py-2.5 px-3 whitespace-nowrap">${item.headcount != null ? item.headcount + '명' : '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap">${item.used_hints ?? '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap">${item.elapsed_time || '-'}</td>
-              <td class="py-2.5 px-3 font-semibold text-amber-600 whitespace-nowrap">${item.satisfaction ?? '-'}</td>
+              <td class="py-2.5 px-3 font-semibold text-amber-600 whitespace-nowrap">${item.satisfaction != null ? Number(item.satisfaction).toFixed(2) : '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap">${item.perceived_difficulty ?? '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap">${item.recommended_headcount || '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap">${item.lock_device_ratio || '-'}</td>
@@ -2120,7 +2120,7 @@
         ['인원', item.headcount != null ? `${item.headcount}명` : null],
         ['힌트개수', item.used_hints != null ? `${item.used_hints}개` : null],
         ['걸린 시간', item.elapsed_time],
-        ['평점(만족도)', item.satisfaction],
+        ['평점(만족도)', item.satisfaction != null ? Number(item.satisfaction).toFixed(2) : null],
         ['난이도(체감)', item.perceived_difficulty],
         ['인원추천', item.recommended_headcount],
         ['자물쇠:장치 비중', item.lock_device_ratio],
@@ -2435,11 +2435,23 @@
 
       document.getElementById('themeInfoModalContent').innerHTML = `
         <div class="flex items-start justify-between gap-3 pb-2.5 border-b border-slate-100 dark:border-slate-800">
-          <div class="min-w-0">
+          <div class="min-w-0 flex-1">
             ${regionSubText ? `<p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">${escapeAttr(regionSubText)}</p>` : ''}
             <h3 class="font-bold text-xl sm:text-2xl mt-0.5 break-words">${escapeAttr(t.store_name || '')}</h3>
           </div>
-          <button type="button" onclick="closeModal('themeInfoModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+          <div class="flex items-center gap-2 shrink-0">
+            <div class="grid grid-cols-2 gap-1.5">
+              <div class="bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl px-2.5 py-1.5 flex items-center gap-2">
+                <span class="text-[10px] font-semibold text-slate-400">평점</span>
+                <span class="text-xs font-bold text-amber-600 dark:text-amber-400">${avgRating != null ? avgRating.toFixed(2) : '-'}</span>
+              </div>
+              <div class="bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl px-2.5 py-1.5 flex items-center gap-2">
+                <span class="text-[10px] font-semibold text-slate-400">난이도</span>
+                <span class="text-xs font-bold">${avgDiff != null ? avgDiff.toFixed(1) : '-'}</span>
+              </div>
+            </div>
+            <button type="button" onclick="closeModal('themeInfoModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+          </div>
         </div>
 
         <div class="flex flex-col sm:flex-row gap-4">
@@ -2448,17 +2460,6 @@
             <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-3 space-y-1">
               <span class="block text-[10px] font-semibold text-slate-400">테마명</span>
               <p class="font-bold text-sm">${escapeAttr(t.theme_name || '-')}</p>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2">
-              <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl px-3 py-2 flex items-center justify-between">
-                <span class="text-[11px] font-semibold text-slate-400">평점</span>
-                <span class="text-xs font-bold text-amber-600 dark:text-amber-400">${avgRating != null ? avgRating.toFixed(1) : '-'}</span>
-              </div>
-              <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl px-3 py-2 flex items-center justify-between">
-                <span class="text-[11px] font-semibold text-slate-400">난이도</span>
-                <span class="text-xs font-bold">${avgDiff != null ? avgDiff.toFixed(1) : '-'}</span>
-              </div>
             </div>
 
             <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-3 space-y-1">
@@ -2473,9 +2474,15 @@
               ${homepageLineHtml}
             </div>
 
-            <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl px-3 py-2 flex items-center justify-between">
-              <span class="text-[11px] font-semibold text-slate-400">오픈일자</span>
-              <span class="text-xs font-bold">${escapeAttr(t.open_date || '-')}</span>
+            <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl px-3 py-2.5 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold text-slate-400 shrink-0">오픈일자</span>
+                <span class="text-xs font-bold">${escapeAttr(t.open_date || '-')}</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/60 dark:border-slate-700/60">
+                <span class="text-[11px] font-semibold text-slate-400 shrink-0">예약일자</span>
+                <span class="text-xs font-bold text-right break-words">${escapeAttr(t.booking_date || '-')}</span>
+              </div>
             </div>
           </div>
         </div>
@@ -2604,7 +2611,12 @@
           }
         }
 
-        if (error) throw error;
+        if (error) {
+          if (error.code === '22P02' || /invalid input syntax for type date/i.test(error.message || '')) {
+            throw new Error('DB의 booking_date 컬럼이 DATE 타입입니다. SQL Editor에서 booking_date 타입을 TEXT로 변경해 주세요.');
+          }
+          throw error;
+        }
 
         showToast(editId ? '정보가 수정되었습니다.' : '새 정보가 저장되었습니다.');
         closeModal('themeModal');
