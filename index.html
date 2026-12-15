@@ -32,7 +32,7 @@
     html, body {
       font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
       font-size: 16px;
-      overflow-x: hidden;
+      overflow-x: clip;
       -webkit-text-size-adjust: 100%;
       -webkit-tap-highlight-color: transparent;
     }
@@ -801,6 +801,13 @@
           <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">상세 아이디어 메모</label>
           <textarea id="i_content" rows="4" placeholder="구성 방식, 장치 작동 원리, 퍼즐 연결 아이디어 등을 자유롭게 기록하세요." class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-2 text-sm"></textarea>
         </div>
+        <div class="flex items-center justify-between bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 rounded-xl px-3 py-2">
+          <label for="i_is_locked" class="flex items-center gap-2 font-semibold text-amber-900 dark:text-amber-200 cursor-pointer select-none">
+            <input type="checkbox" id="i_is_locked" class="w-4 h-4 rounded border-amber-300 text-amber-600 focus:ring-amber-500" />
+            <span>이 아이디어 개별 잠금 (비관리자에게 비공개)</span>
+          </label>
+          <span class="text-xs text-amber-700 dark:text-amber-300"><i class="fa-solid fa-lock mr-1"></i>개별 잠금</span>
+        </div>
         <div class="pt-2 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
           <button type="button" onclick="closeModal('ideaModal')" class="px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl font-semibold">취소</button>
           <button type="submit" class="px-5 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition">저장</button>
@@ -818,7 +825,7 @@
       </div>
       <form onsubmit="saveNewsItem(event)" class="space-y-3 text-sm">
         <input type="hidden" id="editNewsId" />
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">머리말 <span class="text-rose-500">*</span></label>
             <select id="n_prefix" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm font-bold">
@@ -830,6 +837,10 @@
           <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">소식 일자</label>
             <input type="date" id="n_news_date" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">종료 일자 <span class="text-xs font-normal text-slate-400">(선택)</span></label>
+            <input type="date" id="n_end_date" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -845,6 +856,19 @@
         <div>
           <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">소식 내용 <span class="text-rose-500">*</span></label>
           <textarea id="n_content" rows="3" required placeholder="할인 기간/조건, 폐업 일자, 신규 오픈 소식 등을 입력하세요." class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-2 text-sm"></textarea>
+        </div>
+        <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="font-bold text-slate-700 dark:text-slate-200"><i class="fa-solid fa-image text-blue-600 mr-1"></i>사진 첨부 <span class="text-xs font-normal text-slate-400">(선택)</span></label>
+            <button type="button" onclick="clearNewsImageSelection()" class="text-xs text-rose-500 hover:underline font-semibold">사진 제거</button>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+            <img id="newsImagePreviewImg" src="" alt="새 소식 사진 미리보기" class="hidden w-20 h-20 object-cover rounded-lg border border-slate-200 dark:border-slate-700 bg-white shrink-0" />
+            <div class="flex-1 space-y-1.5 min-w-0">
+              <input type="file" id="newsImageFileInput" accept="image/*" onchange="handleNewsImageFileChange(event)" class="block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer" />
+              <input type="text" id="n_image_url" placeholder="사진 이미지 URL (파일 업로드 시 자동 생성)" class="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900" />
+            </div>
+          </div>
         </div>
         <div class="pt-2 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
           <button type="button" onclick="closeModal('newsModal')" class="px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl font-semibold">취소</button>
@@ -948,6 +972,7 @@
     let isAdminLoggedIn = false;
     let currentAdminEmail = '';
     let pendingPosterFile = null;
+    let pendingNewsImageFile = null;
     let toastTimer = null;
 
     // 2. 아이디어 탭 잠금 상태
@@ -962,11 +987,15 @@
     function syncStickyTableOffsets() {
       const headerEl = document.querySelector('header');
       const headerH = headerEl ? Math.round(headerEl.getBoundingClientRect().height) : 104;
-      document.querySelectorAll('#themesTableView thead, #logsTableView thead').forEach(thead => {
-        thead.style.top = `${headerH}px`;
+      document.documentElement.style.setProperty('--sticky-th-top', `${headerH}px`);
+      document.querySelectorAll('#themesTableView thead th, #logsTableView thead th').forEach(th => {
+        th.style.position = 'sticky';
+        th.style.top = `${headerH}px`;
+        th.style.zIndex = '10';
       });
     }
     window.addEventListener('resize', syncStickyTableOffsets);
+    window.addEventListener('orientationchange', () => setTimeout(syncStickyTableOffsets, 150));
 
     function showGlobalHoverTip(targetEl) {
       const tipEl = document.getElementById('globalHoverTip');
@@ -1870,6 +1899,7 @@
       });
 
       document.getElementById('filteredThemesCount').textContent = list.length;
+      syncStickyTableOffsets();
 
       if (themeViewMode === 'card') {
         const container = document.getElementById('themesCardView');
@@ -2165,6 +2195,7 @@
       });
 
       document.getElementById('filteredLogsCount').textContent = list.length;
+      syncStickyTableOffsets();
 
       if (logViewMode === 'card') {
         const container = document.getElementById('logsCardView');
@@ -2286,24 +2317,64 @@
         return;
       }
 
-      container.innerHTML = list.map(item => `
-        <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col justify-between gap-3">
-          <div class="space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-sm font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">${item.category || '아이디어'}</span>
-              <span class="text-xs text-slate-400">${item.created_at ? String(item.created_at).slice(0, 10) : ''}</span>
+      container.innerHTML = list.map(item => {
+        const isIndivLocked = !!(item.is_locked === true || item.is_locked === 'true' || item.is_locked === 1);
+        if (isIndivLocked && !isAdminLoggedIn) {
+          return `
+            <article class="bg-white dark:bg-slate-900 rounded-2xl border border-amber-200 dark:border-amber-800/70 p-4 shadow-sm flex flex-col justify-between gap-3">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">${escapeAttr(item.category || '아이디어')}</span>
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300"><i class="fa-solid fa-lock mr-1"></i>개별 잠금</span>
+                </div>
+                <h3 class="font-bold text-sm sm:text-base text-slate-400 dark:text-slate-500">잠금 처리된 아이디어입니다</h3>
+                <p class="text-sm text-slate-400 dark:text-slate-500">관리자 로그인 후 내용을 확인할 수 있습니다.</p>
+              </div>
+            </article>
+          `;
+        }
+        return `
+          <article class="bg-white dark:bg-slate-900 rounded-2xl border ${isIndivLocked ? 'border-amber-300 dark:border-amber-700' : 'border-slate-200 dark:border-slate-800'} p-4 shadow-sm flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-sm font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">${escapeAttr(item.category || '아이디어')}</span>
+                  ${isIndivLocked ? `<span class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300"><i class="fa-solid fa-lock mr-1"></i>개별 잠금</span>` : ''}
+                </div>
+                <span class="text-xs text-slate-400">${item.created_at ? String(item.created_at).slice(0, 10) : ''}</span>
+              </div>
+              <h3 class="font-bold text-sm sm:text-base">${escapeAttr(item.title || '')}</h3>
+              <p class="text-sm text-slate-600 dark:text-slate-300 whitespace-pre-line leading-relaxed">${escapeAttr(item.content || '')}</p>
             </div>
-            <h3 class="font-bold text-sm sm:text-base">${item.title || ''}</h3>
-            <p class="text-sm text-slate-600 dark:text-slate-300 whitespace-pre-line leading-relaxed">${item.content || ''}</p>
-          </div>
-          ${isAdminLoggedIn ? `
-            <div class="flex items-center gap-1.5 pt-2.5 border-t border-slate-100 dark:border-slate-800">
-              <button type="button" onclick="openIdeaModal('${item.id}')" class="flex-1 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 text-sm font-semibold transition">수정</button>
-              <button type="button" onclick="deleteIdeaItem('${item.id}')" class="py-1.5 px-3 rounded-lg bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600 dark:text-rose-300 text-sm font-semibold transition"><i class="fa-solid fa-trash"></i></button>
-            </div>
-          ` : ''}
-        </article>
-      `).join('');
+            ${isAdminLoggedIn ? `
+              <div class="flex items-center gap-1.5 pt-2.5 border-t border-slate-100 dark:border-slate-800">
+                <button type="button" onclick="toggleSingleIdeaLock('${escapeAttr(item.id)}')" class="py-1.5 px-2.5 rounded-lg border ${isIndivLocked ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-300' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300'} text-xs font-bold transition" title="${isIndivLocked ? '개별 잠금 해제' : '개별 잠금 설정'}">
+                  <i class="fa-solid ${isIndivLocked ? 'fa-lock' : 'fa-lock-open'}"></i>
+                </button>
+                <button type="button" onclick="openIdeaModal('${escapeAttr(item.id)}')" class="flex-1 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 text-sm font-semibold transition">수정</button>
+                <button type="button" onclick="deleteIdeaItem('${escapeAttr(item.id)}')" class="py-1.5 px-3 rounded-lg bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600 dark:text-rose-300 text-sm font-semibold transition"><i class="fa-solid fa-trash"></i></button>
+              </div>
+            ` : ''}
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function toggleSingleIdeaLock(ideaId) {
+      if (!isAdminLoggedIn) return;
+      const target = allIdeas.find(r => String(r.id) === String(ideaId));
+      if (!target) return;
+      const nextLocked = !(target.is_locked === true || target.is_locked === 'true' || target.is_locked === 1);
+      try {
+        const { error } = await sbClient.from(IDEAS_TABLE).update({ is_locked: nextLocked }).eq('id', ideaId);
+        if (error) throw error;
+        await loadAllData();
+      } catch (err) {
+        allIdeas = allIdeas.map(r => String(r.id) === String(ideaId) ? { ...r, is_locked: nextLocked } : r);
+        try { localStorage.setItem(`esc_cache_${IDEAS_TABLE}`, JSON.stringify(allIdeas)); } catch (e) {}
+        renderIdeasTab();
+      }
+      showToast(nextLocked ? '해당 아이디어가 개별 잠금되었습니다.' : '해당 아이디어 개별 잠금이 해제되었습니다.');
     }
 
     function openIdeaModal(editId = null) {
@@ -2319,11 +2390,13 @@
         document.getElementById('i_category').value = target.category || '스토리/세계관';
         document.getElementById('i_title').value = target.title || '';
         document.getElementById('i_content').value = target.content || '';
+        document.getElementById('i_is_locked').checked = !!(target.is_locked === true || target.is_locked === 'true' || target.is_locked === 1);
       } else {
         document.getElementById('ideaModalTitle').textContent = '방탈출 아이디어 추가';
         document.getElementById('i_category').value = '스토리/세계관';
         document.getElementById('i_title').value = '';
         document.getElementById('i_content').value = '';
+        document.getElementById('i_is_locked').checked = false;
       }
       document.getElementById('ideaModal').classList.remove('hidden');
     }
@@ -2332,19 +2405,33 @@
       e.preventDefault();
       if (!isAdminLoggedIn) return;
       const editId = document.getElementById('editIdeaId').value;
+      const isLockedVal = !!document.getElementById('i_is_locked').checked;
       const payload = {
         category: document.getElementById('i_category').value,
         title: document.getElementById('i_title').value.trim(),
-        content: strOrNull(document.getElementById('i_content').value)
+        content: strOrNull(document.getElementById('i_content').value),
+        is_locked: isLockedVal
       };
 
       try {
         if (editId) {
-          const { error } = await sbClient.from(IDEAS_TABLE).update(payload).eq('id', editId);
+          let { error } = await sbClient.from(IDEAS_TABLE).update(payload).eq('id', editId);
+          if (error && (error.code === 'PGRST204' || /is_locked|column .* does not exist|schema cache/i.test(error.message || ''))) {
+            const fallback = { ...payload };
+            delete fallback.is_locked;
+            const retry = await sbClient.from(IDEAS_TABLE).update(fallback).eq('id', editId);
+            error = retry.error;
+          }
           if (error) throw error;
           showToast('아이디어가 수정되었습니다.');
         } else {
-          const { error } = await sbClient.from(IDEAS_TABLE).insert(payload);
+          let { error } = await sbClient.from(IDEAS_TABLE).insert(payload);
+          if (error && (error.code === 'PGRST204' || /is_locked|column .* does not exist|schema cache/i.test(error.message || ''))) {
+            const fallback = { ...payload };
+            delete fallback.is_locked;
+            const retry = await sbClient.from(IDEAS_TABLE).insert(fallback);
+            error = retry.error;
+          }
           if (error) throw error;
           showToast('아이디어가 저장되었습니다.');
         }
@@ -2356,7 +2443,7 @@
         } else {
           allIdeas.unshift({ id: 'idea-' + Date.now(), created_at: new Date().toISOString(), ...payload });
         }
-        localStorage.setItem(`esc_cache_${IDEAS_TABLE}`, JSON.stringify(allIdeas));
+        try { localStorage.setItem(`esc_cache_${IDEAS_TABLE}`, JSON.stringify(allIdeas)); } catch (e2) {}
         closeModal('ideaModal');
         syncIdeasLockUI();
         renderIdeasTab();
@@ -2444,20 +2531,30 @@
       container.innerHTML = combined.map(item => {
         const pfx = item.prefix || '신규';
         const titleTarget = [item.store_name, item.theme_name].filter(Boolean).join(' · ');
+        const dateRangeText = item.news_date
+          ? (item.end_date ? `${item.news_date} ~ ${item.end_date}` : item.news_date)
+          : (item.end_date ? `~ ${item.end_date}` : '');
+        const imgUrl = (item.image_url || item.poster_url || '').trim();
+        const thumbHtml = imgUrl
+          ? `<img src="${escapeAttr(imgUrl)}" alt="${escapeAttr(titleTarget || pfx)}" onclick="openImageLightbox('${escapeAttr(imgUrl)}', '${escapeAttr(titleTarget || pfx)}')" class="w-24 h-24 sm:w-28 sm:h-28 object-cover rounded-xl border border-slate-200 dark:border-slate-700 shrink-0 cursor-pointer hover:opacity-95 transition bg-slate-100 dark:bg-slate-800" />`
+          : '';
         return `
           <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="space-y-1 min-w-0">
-              <div class="flex items-center gap-2 flex-wrap text-sm">
-                <span class="font-bold px-2.5 py-0.5 rounded-lg ${getNewsPrefixBadgeClass(pfx)}">[${pfx}]</span>
-                ${titleTarget ? `<span class="font-bold">${titleTarget}</span>` : ''}
-                ${item.news_date ? `<span class="text-sm text-slate-400">${item.news_date}</span>` : ''}
+            <div class="flex items-start sm:items-center gap-3.5 min-w-0">
+              ${thumbHtml}
+              <div class="space-y-1 min-w-0">
+                <div class="flex items-center gap-2 flex-wrap text-sm">
+                  <span class="font-bold px-2.5 py-0.5 rounded-lg ${getNewsPrefixBadgeClass(pfx)}">[${pfx}]</span>
+                  ${titleTarget ? `<span class="font-bold">${escapeAttr(titleTarget)}</span>` : ''}
+                  ${dateRangeText ? `<span class="text-sm text-slate-400">${escapeAttr(dateRangeText)}</span>` : ''}
+                </div>
+                <p class="text-sm text-slate-600 dark:text-slate-300 whitespace-pre-line">${escapeAttr(item.content || '')}</p>
               </div>
-              <p class="text-sm text-slate-600 dark:text-slate-300 whitespace-pre-line">${item.content || ''}</p>
             </div>
             ${isAdminLoggedIn && !item._autoClosed ? `
               <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="openNewsModal('${item.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 text-sm font-semibold transition">수정</button>
-                <button type="button" onclick="deleteNewsItem('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600 dark:text-rose-300 text-sm font-semibold transition"><i class="fa-solid fa-trash"></i></button>
+                <button type="button" onclick="openNewsModal('${escapeAttr(item.id)}')" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 text-sm font-semibold transition">수정</button>
+                <button type="button" onclick="deleteNewsItem('${escapeAttr(item.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600 dark:text-rose-300 text-sm font-semibold transition"><i class="fa-solid fa-trash"></i></button>
               </div>
             ` : ''}
           </article>
@@ -2465,11 +2562,61 @@
       }).join('');
     }
 
+    function openImageLightbox(url, caption = '') {
+      if (!url) return;
+      document.getElementById('detailModalContent').innerHTML = `
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+          <h3 class="font-bold text-base truncate">${escapeAttr(caption || '첨부 사진')}</h3>
+          <button type="button" onclick="closeModal('detailModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="flex items-center justify-center bg-slate-100 dark:bg-slate-800 rounded-xl p-2">
+          <img src="${escapeAttr(url)}" alt="${escapeAttr(caption || '첨부 사진')}" class="max-h-[70dvh] w-auto object-contain rounded-lg" />
+        </div>
+        <div class="pt-1 flex justify-end">
+          <button type="button" onclick="closeModal('detailModal')" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">닫기</button>
+        </div>
+      `;
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    function handleNewsImageFileChange(e) {
+      const file = e.target.files?.[0] || null;
+      pendingNewsImageFile = file;
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = document.getElementById('newsImagePreviewImg');
+        img.src = ev.target.result;
+        img.classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearNewsImageSelection() {
+      pendingNewsImageFile = null;
+      document.getElementById('newsImageFileInput').value = '';
+      document.getElementById('n_image_url').value = '';
+      const img = document.getElementById('newsImagePreviewImg');
+      img.src = '';
+      img.classList.add('hidden');
+    }
+
+    async function uploadNewsImageToStorage(file) {
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const filePath = `news/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext || 'jpg'}`;
+      const { error } = await sbClient.storage.from(POSTER_BUCKET).upload(filePath, file, { upsert: true });
+      if (error) throw error;
+      const { data } = sbClient.storage.from(POSTER_BUCKET).getPublicUrl(filePath);
+      return data?.publicUrl || '';
+    }
+
     function openNewsModal(editId = null) {
       if (!isAdminLoggedIn) {
         showToast('관리자 로그인 후 이용할 수 있습니다.', true);
         return;
       }
+      pendingNewsImageFile = null;
+      document.getElementById('newsImageFileInput').value = '';
       document.getElementById('editNewsId').value = editId || '';
       if (editId) {
         const target = allNews.find(r => String(r.id) === String(editId));
@@ -2477,16 +2624,29 @@
         document.getElementById('newsModalTitle').textContent = '새 소식 수정';
         document.getElementById('n_prefix').value = target.prefix || '신규';
         document.getElementById('n_news_date').value = target.news_date || '';
+        document.getElementById('n_end_date').value = target.end_date || '';
         document.getElementById('n_store_name').value = target.store_name || '';
         document.getElementById('n_theme_name').value = target.theme_name || '';
         document.getElementById('n_content').value = target.content || '';
+        const existingImg = (target.image_url || target.poster_url || '').trim();
+        document.getElementById('n_image_url').value = existingImg;
+        const preview = document.getElementById('newsImagePreviewImg');
+        if (existingImg) {
+          preview.src = existingImg;
+          preview.classList.remove('hidden');
+        } else {
+          preview.src = '';
+          preview.classList.add('hidden');
+        }
       } else {
         document.getElementById('newsModalTitle').textContent = '새 소식 등록';
         document.getElementById('n_prefix').value = '할인이벤트';
         document.getElementById('n_news_date').value = '';
+        document.getElementById('n_end_date').value = '';
         document.getElementById('n_store_name').value = '';
         document.getElementById('n_theme_name').value = '';
         document.getElementById('n_content').value = '';
+        clearNewsImageSelection();
       }
       document.getElementById('newsModal').classList.remove('hidden');
     }
@@ -2495,21 +2655,47 @@
       e.preventDefault();
       if (!isAdminLoggedIn) return;
       const editId = document.getElementById('editNewsId').value;
+
+      let imageUrl = strOrNull(document.getElementById('n_image_url').value);
+      if (pendingNewsImageFile) {
+        try {
+          imageUrl = await uploadNewsImageToStorage(pendingNewsImageFile);
+        } catch (uploadErr) {
+          imageUrl = document.getElementById('newsImagePreviewImg').src || imageUrl;
+        }
+      }
+
       const payload = {
         prefix: document.getElementById('n_prefix').value,
         news_date: strOrNull(document.getElementById('n_news_date').value),
+        end_date: strOrNull(document.getElementById('n_end_date').value),
         store_name: strOrNull(document.getElementById('n_store_name').value),
         theme_name: strOrNull(document.getElementById('n_theme_name').value),
-        content: document.getElementById('n_content').value.trim()
+        content: document.getElementById('n_content').value.trim(),
+        image_url: imageUrl
       };
 
       try {
         if (editId) {
-          const { error } = await sbClient.from(NEWS_TABLE).update(payload).eq('id', editId);
+          let { error } = await sbClient.from(NEWS_TABLE).update(payload).eq('id', editId);
+          if (error && (error.code === 'PGRST204' || /end_date|image_url|column .* does not exist|schema cache/i.test(error.message || ''))) {
+            const fallback = { ...payload };
+            delete fallback.end_date;
+            delete fallback.image_url;
+            const retry = await sbClient.from(NEWS_TABLE).update(fallback).eq('id', editId);
+            error = retry.error;
+          }
           if (error) throw error;
           showToast('새 소식이 수정되었습니다.');
         } else {
-          const { error } = await sbClient.from(NEWS_TABLE).insert(payload);
+          let { error } = await sbClient.from(NEWS_TABLE).insert(payload);
+          if (error && (error.code === 'PGRST204' || /end_date|image_url|column .* does not exist|schema cache/i.test(error.message || ''))) {
+            const fallback = { ...payload };
+            delete fallback.end_date;
+            delete fallback.image_url;
+            const retry = await sbClient.from(NEWS_TABLE).insert(fallback);
+            error = retry.error;
+          }
           if (error) throw error;
           showToast('새 소식이 등록되었습니다.');
         }
@@ -2521,7 +2707,7 @@
         } else {
           allNews.unshift({ id: 'news-' + Date.now(), created_at: new Date().toISOString(), ...payload });
         }
-        localStorage.setItem(`esc_cache_${NEWS_TABLE}`, JSON.stringify(allNews));
+        try { localStorage.setItem(`esc_cache_${NEWS_TABLE}`, JSON.stringify(allNews)); } catch (e2) {}
         closeModal('newsModal');
         document.getElementById('newsTabCountBadge').textContent = allNews.length;
         renderNewsTab();
@@ -3571,8 +3757,8 @@
           '난이도': 3.5,
           '공포도': 1.5,
           '가격': '28,000원',
-          '물혼가': '32,000원',
-          '혼방가': '45,000원',
+          '물혼가': 'O/X',
+          '혼방가': 'O(45,000원)',
           '가격메모': '평일 기준 금액',
           '플레이시간': '60분',
           '시놉시스': '시놉시스 예시',
@@ -3594,7 +3780,7 @@
           '인원': 2,
           '힌트개수': 1,
           '걸린 시간': '48분 30초',
-          '만족도': 4.8,
+          '만족도': 97.5,
           '난이도(체감)': 3.0,
           '인원추천': '2~3인',
           '자물쇠:장치 비중': '5:5',
