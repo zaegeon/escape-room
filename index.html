@@ -708,7 +708,7 @@
           </div>
         </div>
 
-        <!-- 가격 / 플레이시간 / 가격 메모 -->
+        <!-- 가격 / 플레이시간 / 물혼가 / 혼방가 / 가격 메모 -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">가격</label>
@@ -719,8 +719,19 @@
             <input type="text" id="t_playtime" placeholder="예: 60분 / 75분" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">가격 메모 <span class="text-xs font-normal text-slate-400">(마우스 오버 시 표시)</span></label>
-            <input type="text" id="t_price_memo" placeholder="예: 평일 조조 할인 적용, 2인 기준" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">가격 메모 <span class="text-xs font-normal text-slate-400">(Enter 줄바꿈 가능)</span></label>
+            <textarea id="t_price_memo" rows="2" placeholder="예: 평일 조조 할인 적용&#10;2인 기준" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm leading-snug"></textarea>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">물혼가</label>
+            <input type="text" id="t_water_solo_price" placeholder="예: 32,000원 또는 불가" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">혼방가</label>
+            <input type="text" id="t_solo_room_price" placeholder="예: 45,000원 또는 불가" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
           </div>
         </div>
 
@@ -880,6 +891,8 @@
       '난이도': 'difficulty',
       '공포도': 'fear',
       '가격': 'price_info',
+      '물혼가': 'water_solo_price',
+      '혼방가': 'solo_room_price',
       '가격메모': 'price_memo',
       '플레이시간': 'playtime',
       '시놉시스': 'synopsis',
@@ -3040,6 +3053,24 @@
       return data?.publicUrl || '';
     }
 
+    function getStoreNameFitClass(storeName) {
+      const len = String(storeName || '').trim().length;
+      if (len >= 26) return 'text-sm sm:text-base leading-snug';
+      if (len >= 18) return 'text-base sm:text-lg leading-snug';
+      if (len >= 12) return 'text-lg sm:text-xl leading-tight';
+      return 'text-xl sm:text-2xl leading-tight';
+    }
+
+    function formatSoloPriceStatus(raw) {
+      const s = String(raw ?? '').trim();
+      if (!s) return { label: '없음', available: false };
+      if (/^(없음|미등록|불가|x|-)$/i.test(s)) {
+        return { label: '없음', available: false };
+      }
+      const numFormatted = formatPriceNumber(s);
+      return { label: `있음 (${numFormatted})`, available: true };
+    }
+
     function openThemeInfoModal(rowId) {
       const t = allThemes.find(item => String(item.id) === String(rowId));
       if (!t) return;
@@ -3050,6 +3081,9 @@
       const regionSubText = [t.region, t.sub_region].filter(Boolean).join(' · ');
       const formattedPrice = formatPriceNumber(t.price_info);
       const playtimeText = (t.playtime || '').trim();
+      const storeNameCls = getStoreNameFitClass(t.store_name);
+      const waterSoloStatus = formatSoloPriceStatus(t.water_solo_price);
+      const soloRoomStatus = formatSoloPriceStatus(t.solo_room_price);
       const hasLog = hasPlayLogForTheme(t);
 
       const posterHtml = t.poster_url
@@ -3061,7 +3095,7 @@
              <button type="button" title="${escapeAttr(t.price_memo)}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-sm font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 cursor-help">
                <i class="fa-regular fa-comment-dots"></i>메모
              </button>
-             <span class="pointer-events-none opacity-0 group-hover/memo:opacity-100 transition-opacity duration-150 absolute left-0 bottom-full mb-1.5 z-30 w-max max-w-xs px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-sm font-medium shadow-lg border border-slate-700 break-words leading-snug">${escapeAttr(String(t.price_memo).trim())}</span>
+             <span class="pointer-events-none opacity-0 group-hover/memo:opacity-100 transition-opacity duration-150 absolute left-0 bottom-full mb-1.5 z-30 w-max max-w-xs px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-sm font-medium shadow-lg border border-slate-700 whitespace-pre-line break-words leading-snug">${escapeAttr(String(t.price_memo).trim())}</span>
            </span>`
         : '';
 
@@ -3082,9 +3116,9 @@
       document.getElementById('themeInfoModalContent').innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div class="flex items-start justify-between gap-2 min-w-0 flex-1">
-            <div class="min-w-0">
+            <div class="min-w-0 flex-1">
               ${regionSubText ? `<p class="text-sm font-medium text-slate-500 dark:text-slate-400 break-words">${escapeAttr(regionSubText)}</p>` : ''}
-              <h3 class="font-bold text-xl sm:text-2xl mt-0.5 break-words">${escapeAttr(t.store_name || '')}</h3>
+              <h3 class="font-bold ${storeNameCls} mt-0.5 break-words">${escapeAttr(t.store_name || '')}</h3>
             </div>
             <button type="button" onclick="closeModal('themeInfoModal')" class="sm:hidden w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"><i class="fa-solid fa-xmark text-base"></i></button>
           </div>
@@ -3110,22 +3144,34 @@
         <div class="flex flex-col sm:flex-row gap-4">
           ${posterHtml}
           <div class="flex-1 space-y-2.5 text-sm min-w-0">
-            <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-3 space-y-1">
-              <span class="block text-xs font-semibold text-slate-400">테마명</span>
-              <p class="font-bold text-sm">${escapeAttr(t.theme_name || '-')}</p>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2.5">
-              <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-3 space-y-1">
+            <!-- 첫행: [테마명 / 가격 / 플레이시간] -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-2.5 space-y-1 min-w-0">
+                <span class="block text-xs font-semibold text-slate-400">테마명</span>
+                <p class="font-bold text-sm break-words">${escapeAttr(t.theme_name || '-')}</p>
+              </div>
+              <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-2.5 space-y-1 min-w-0">
                 <span class="block text-xs font-semibold text-slate-400">가격</span>
-                <div class="flex items-center gap-1.5 flex-wrap">
+                <div class="flex items-center gap-1 flex-wrap">
                   <span class="font-bold text-sm">${escapeAttr(formattedPrice)}</span>
                   ${priceMemoHoverHtml}
                 </div>
               </div>
-              <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-3 space-y-1">
+              <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-2.5 space-y-1 min-w-0">
                 <span class="block text-xs font-semibold text-slate-400">플레이시간</span>
                 <span class="block font-bold text-sm text-slate-700 dark:text-slate-200">${escapeAttr(playtimeText || '-')}</span>
+              </div>
+            </div>
+
+            <!-- 두번째 행: [물혼가/혼방가 유무] -->
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-2.5 space-y-1">
+                <span class="block text-xs font-semibold text-slate-400">물혼가 유무</span>
+                <span class="inline-block font-bold text-sm ${waterSoloStatus.available ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-400'}">${escapeAttr(waterSoloStatus.label)}</span>
+              </div>
+              <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-2.5 space-y-1">
+                <span class="block text-xs font-semibold text-slate-400">혼방가 유무</span>
+                <span class="inline-block font-bold text-sm ${soloRoomStatus.available ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-400'}">${escapeAttr(soloRoomStatus.label)}</span>
               </div>
             </div>
 
@@ -3173,7 +3219,7 @@
       document.getElementById('posterFileInput').value = '';
       document.getElementById('editThemeRowId').value = editRowId || '';
 
-      const fields = ['region', 'genre', 'rating', 'difficulty', 'fear', 'store_name', 'theme_name', 'open_date', 'closed_date', 'price_info', 'playtime', 'price_memo', 'booking_date', 'homepage_url', 'synopsis'];
+      const fields = ['region', 'genre', 'rating', 'difficulty', 'fear', 'store_name', 'theme_name', 'open_date', 'closed_date', 'price_info', 'playtime', 'water_solo_price', 'solo_room_price', 'price_memo', 'booking_date', 'homepage_url', 'synopsis'];
 
       if (editRowId) {
         const target = allThemes.find(t => String(t.id) === String(editRowId));
@@ -3238,6 +3284,8 @@
           is_closed: !!closedDate,
           price_info: strOrNull(document.getElementById('t_price_info').value),
           playtime: strOrNull(document.getElementById('t_playtime').value),
+          water_solo_price: strOrNull(document.getElementById('t_water_solo_price').value),
+          solo_room_price: strOrNull(document.getElementById('t_solo_room_price').value),
           price_memo: strOrNull(document.getElementById('t_price_memo').value),
           synopsis: strOrNull(document.getElementById('t_synopsis').value),
           homepage_url: strOrNull(document.getElementById('t_homepage_url').value),
@@ -3459,6 +3507,8 @@
           '난이도': 3.5,
           '공포도': 1.5,
           '가격': '28,000원',
+          '물혼가': '32,000원',
+          '혼방가': '45,000원',
           '가격메모': '평일 기준 금액',
           '플레이시간': '60분',
           '시놉시스': '시놉시스 예시',
