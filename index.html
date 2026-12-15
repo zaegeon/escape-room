@@ -532,12 +532,16 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
           <div>
+            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">플레이번호</label>
+            <input type="number" id="l_play_no" min="1" placeholder="1" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+          </div>
+          <div class="sm:col-span-2">
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">매장 <span class="text-rose-500">*</span></label>
             <input type="text" id="l_store_name" required class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
           </div>
-          <div>
+          <div class="sm:col-span-2">
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">테마명 <span class="text-rose-500">*</span></label>
             <input type="text" id="l_theme_name" required class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
           </div>
@@ -872,6 +876,7 @@
     // 플레이 기록 탭 엑셀 매핑
     const LOG_EXCEL_MAP = {
       '고유 ID': 'theme_code',
+      '플레이번호': 'play_no',
       '매장': 'store_name',
       '테마명': 'theme_name',
       '인원': 'headcount',
@@ -2451,6 +2456,17 @@
       document.getElementById('l_store_name').value = master.store_name || '';
       document.getElementById('l_theme_name').value = master.theme_name || '';
 
+      const playNoInput = document.getElementById('l_play_no');
+      if (playNoInput && !document.getElementById('editLogId').value && !playNoInput.value) {
+        const sameLogs = allLogs.filter(r =>
+          String(r.theme_code ?? '').trim() === String(master.theme_code ?? '').trim() ||
+          (String(r.store_name || '').trim() === String(master.store_name || '').trim() &&
+           String(r.theme_name || '').trim() === String(master.theme_name || '').trim())
+        );
+        const maxNo = sameLogs.reduce((mx, r) => Math.max(mx, Number(r.play_no) || 0), sameLogs.length);
+        playNoInput.value = maxNo + 1;
+      }
+
       const posterEl = document.getElementById('linkedThemePoster');
       if (master.poster_url) {
         posterEl.src = master.poster_url;
@@ -2483,7 +2499,7 @@
 
       document.getElementById('editLogId').value = editId || '';
       const fields = [
-        'store_name', 'theme_name', 'headcount', 'used_hints', 'elapsed_time',
+        'play_no', 'store_name', 'theme_name', 'headcount', 'used_hints', 'elapsed_time',
         'satisfaction', 'perceived_difficulty', 'recommended_headcount',
         'lock_device_ratio', 'activity', 'fear', 'puzzle_satisfaction',
         'story', 'interior', 'one_line_review'
@@ -2507,6 +2523,9 @@
           const el = document.getElementById(`l_${col}`);
           if (el) el.value = '';
         });
+        const maxGlobalNo = allLogs.reduce((mx, r) => Math.max(mx, Number(r.play_no) || 0), allLogs.length);
+        const pEl = document.getElementById('l_play_no');
+        if (pEl) pEl.value = maxGlobalNo + 1;
       }
 
       document.getElementById('logModal').classList.remove('hidden');
@@ -2525,6 +2544,7 @@
 
         const payload = {
           theme_code: selectedCode,
+          play_no: numOrNull(document.getElementById('l_play_no').value),
           store_name: document.getElementById('l_store_name').value.trim() || (master?.store_name || ''),
           theme_name: document.getElementById('l_theme_name').value.trim() || (master?.theme_name || ''),
           headcount: numOrNull(document.getElementById('l_headcount').value),
@@ -2544,15 +2564,28 @@
         };
 
         const editId = document.getElementById('editLogId').value;
-        if (editId) {
-          const { error } = await sbClient.from(LOGS_TABLE).update(payload).eq('id', editId);
-          if (error) throw error;
-          showToast('플레이 기록이 수정되었습니다.');
-        } else {
-          const { error } = await sbClient.from(LOGS_TABLE).insert(payload);
-          if (error) throw error;
-          showToast('새 플레이 기록이 저장되었습니다.');
+        const execLogWrite = async (dataObj) => {
+          if (editId) {
+            return await sbClient.from(LOGS_TABLE).update(dataObj).eq('id', editId);
+          }
+          return await sbClient.from(LOGS_TABLE).insert(dataObj);
+        };
+
+        let { error } = await execLogWrite(payload);
+        if (error && (error.code === 'PGRST204' || /play_no|column .* does not exist|schema cache/i.test(error.message || ''))) {
+          const fallbackLogPayload = { ...payload };
+          delete fallbackLogPayload.play_no;
+          const retryLog = await execLogWrite(fallbackLogPayload);
+          error = retryLog.error;
+          if (!error) {
+            showToast('저장되었습니다. (DB의 play_no 컬럼 추가 후 플레이번호가 함께 저장됩니다)');
+            closeModal('logModal');
+            await loadAllData();
+            return;
+          }
         }
+        if (error) throw error;
+        showToast(editId ? '플레이 기록이 수정되었습니다.' : '새 플레이 기록이 저장되었습니다.');
 
         closeModal('logModal');
         await loadAllData();
@@ -2954,7 +2987,7 @@
           for (const row of rows) {
             const rec = { updated_at: new Date().toISOString() };
             Object.entries(LOG_EXCEL_MAP).forEach(([k, col]) => {
-              if (['theme_code', 'headcount', 'used_hints', 'satisfaction', 'perceived_difficulty', 'activity', 'fear', 'puzzle_satisfaction', 'story', 'interior'].includes(col)) {
+              if (['theme_code', 'play_no', 'headcount', 'used_hints', 'satisfaction', 'perceived_difficulty', 'activity', 'fear', 'puzzle_satisfaction', 'story', 'interior'].includes(col)) {
                 rec[col] = numOrNull(row[k]);
               } else {
                 rec[col] = strOrNull(row[k]);
@@ -3028,6 +3061,7 @@
       } else {
         const headers = Object.keys(LOG_EXCEL_MAP);
         const sample = [{
+          '플레이번호': 1,
           '매장': '예시 매장',
           '테마명': '예시 테마',
           '인원': 2,
