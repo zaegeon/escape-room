@@ -1288,19 +1288,12 @@
           .maybeSingle();
         if (!error && data) {
           ideasLocked = data.value === 'true' || data.value === true;
-          try {
-            localStorage.setItem('esc_ideas_locked', ideasLocked ? '1' : '0');
-          } catch (e) {}
           syncIdeasLockUI();
           return;
         }
       } catch (e) {}
 
-      try {
-        ideasLocked = localStorage.getItem('esc_ideas_locked') === '1';
-      } catch (e) {
-        ideasLocked = false;
-      }
+      ideasLocked = false;
       syncIdeasLockUI();
     }
 
@@ -1346,18 +1339,15 @@
         return;
       }
       const nextLocked = !ideasLocked;
+      const { error } = await sbClient.from(SETTINGS_TABLE).upsert(
+        { key: 'ideas_locked', value: nextLocked ? 'true' : 'false', updated_at: new Date().toISOString() },
+        { onConflict: 'key' }
+      );
+      if (error) {
+        showToast('잠금 설정 DB 저장 실패: ' + (error.message || ''), true);
+        return;
+      }
       ideasLocked = nextLocked;
-      try {
-        localStorage.setItem('esc_ideas_locked', nextLocked ? '1' : '0');
-      } catch (e) {}
-
-      try {
-        await sbClient.from(SETTINGS_TABLE).upsert(
-          { key: 'ideas_locked', value: nextLocked ? 'true' : 'false', updated_at: new Date().toISOString() },
-          { onConflict: 'key' }
-        );
-      } catch (e) {}
-
       syncIdeasLockUI();
       renderIdeasTab();
       showToast(nextLocked ? '아이디어 탭이 잠금 설정되었습니다. (관리자 외 열람 불가)' : '아이디어 탭 잠금이 해제되었습니다.');
@@ -1381,7 +1371,17 @@
       updateAdminToolbarLabels();
       if (tab === 'themes') renderThemesTab();
       else if (tab === 'logs') renderLogsTab();
-      else if (tab === 'ideas') renderIdeasTab();
+      else if (tab === 'ideas') {
+        renderIdeasTab();
+        Promise.all([
+          loadIdeasLockState(),
+          safeOptionalSelect(IDEAS_TABLE, 'created_at', false)
+        ]).then(([, freshIdeas]) => {
+          allIdeas = Array.isArray(freshIdeas) ? freshIdeas : [];
+          syncIdeasLockUI();
+          if (activeMainTab === 'ideas') renderIdeasTab();
+        });
+      }
       else if (tab === 'news') {
         renderNewsTab();
         safeOptionalSelect(NEWS_TABLE, 'created_at', false).then(fresh => {
@@ -1615,36 +1615,26 @@
     }
 
     async function safeOptionalSelect(tableName, orderCol, asc = false) {
-      let rows = [];
       try {
         const { data, error } = await sbClient.from(tableName).select('*').order(orderCol, { ascending: asc });
-        if (error) throw error;
-        rows = Array.isArray(data) ? data : [];
-      } catch (e) {
-        try {
-          const { data, error: e2 } = await sbClient.from(tableName).select('*');
-          if (!e2 && Array.isArray(data)) {
-            rows = [...data].sort((a, b) => {
-              const va = String(a?.[orderCol] ?? a?.created_at ?? '');
-              const vb = String(b?.[orderCol] ?? b?.created_at ?? '');
-              return asc ? va.localeCompare(vb) : vb.localeCompare(va);
-            });
-          } else {
-            throw e2 || e;
-          }
-        } catch (err) {
-          try {
-            const cached = localStorage.getItem(`esc_cache_${tableName}`);
-            if (cached) return JSON.parse(cached);
-          } catch (cacheErr) {}
+        if (!error && Array.isArray(data)) {
+          return data;
+        }
+        const { data: fallbackData, error: fallbackErr } = await sbClient.from(tableName).select('*');
+        if (fallbackErr) {
+          console.error(`${tableName} DB 조회 오류:`, fallbackErr);
           return [];
         }
+        const list = Array.isArray(fallbackData) ? [...fallbackData] : [];
+        return list.sort((a, b) => {
+          const va = String(a?.[orderCol] ?? a?.created_at ?? '');
+          const vb = String(b?.[orderCol] ?? b?.created_at ?? '');
+          return asc ? va.localeCompare(vb) : vb.localeCompare(va);
+        });
+      } catch (err) {
+        console.error(`${tableName} DB 조회 실패:`, err);
+        return [];
       }
-
-      try {
-        localStorage.setItem(`esc_cache_${tableName}`, JSON.stringify(rows));
-      } catch (storageErr) {}
-      return rows;
     }
 
     async function loadAllData() {
@@ -2493,9 +2483,7 @@
         if (error) throw error;
         await loadAllData();
       } catch (err) {
-        allIdeas = allIdeas.map(r => String(r.id) === String(ideaId) ? { ...r, is_locked: nextLocked } : r);
-        try { localStorage.setItem(`esc_cache_${IDEAS_TABLE}`, JSON.stringify(allIdeas)); } catch (e) {}
-        renderIdeasTab();
+        showToast('개별 잠금 DB 업데이트 실패', true);
       }
       showToast(nextLocked ? '해당 아이디어가 개별 잠금되었습니다.' : '해당 아이디어 개별 잠금이 해제되었습니다.');
     }
@@ -2561,16 +2549,7 @@
         closeModal('ideaModal');
         await loadAllData();
       } catch (err) {
-        if (editId) {
-          allIdeas = allIdeas.map(r => String(r.id) === String(editId) ? { ...r, ...payload } : r);
-        } else {
-          allIdeas.unshift({ id: 'idea-' + Date.now(), created_at: new Date().toISOString(), ...payload });
-        }
-        try { localStorage.setItem(`esc_cache_${IDEAS_TABLE}`, JSON.stringify(allIdeas)); } catch (e2) {}
-        closeModal('ideaModal');
-        syncIdeasLockUI();
-        renderIdeasTab();
-        showToast('아이디어가 저장되었습니다.');
+        showToast('아이디어 DB 저장 실패: ' + (err?.message || ''), true);
       }
     }
 
@@ -2582,10 +2561,7 @@
         if (error) throw error;
         await loadAllData();
       } catch (err) {
-        allIdeas = allIdeas.filter(r => String(r.id) !== String(id));
-        localStorage.setItem(`esc_cache_${IDEAS_TABLE}`, JSON.stringify(allIdeas));
-        syncIdeasLockUI();
-        renderIdeasTab();
+        showToast('아이디어 DB 삭제 실패', true);
       }
       showToast('삭제되었습니다.');
     }
@@ -2986,9 +2962,7 @@ ${extraText}` : extraText)
         if (error) throw error;
         await loadAllData();
       } catch (err) {
-        allNews = allNews.map(r => String(r.id) === String(newsId) ? { ...r, ...updatePayload } : r);
-        try { localStorage.setItem(`esc_cache_${NEWS_TABLE}`, JSON.stringify(allNews)); } catch (e2) {}
-        renderNewsTab();
+        showToast('새 소식 추가 DB 저장 실패', true);
       }
 
       showToast('사진 및 상세 내용이 추가되었습니다.');
@@ -3222,16 +3196,7 @@ ${payload.content}` : payload.content,
         closeModal('newsModal');
         await loadAllData();
       } catch (err) {
-        if (editId) {
-          allNews = allNews.map(r => String(r.id) === String(editId) ? { ...r, ...payload } : r);
-        } else {
-          allNews.unshift({ id: 'news-' + Date.now(), created_at: new Date().toISOString(), ...payload });
-        }
-        try { localStorage.setItem(`esc_cache_${NEWS_TABLE}`, JSON.stringify(allNews)); } catch (e2) {}
-        closeModal('newsModal');
-        document.getElementById('newsTabCountBadge').textContent = allNews.length;
-        renderNewsTab();
-        showToast('새 소식이 저장되었습니다.');
+        showToast('새 소식 DB 저장 실패: ' + (err?.message || ''), true);
       }
     }
 
@@ -3243,10 +3208,7 @@ ${payload.content}` : payload.content,
         if (error) throw error;
         await loadAllData();
       } catch (err) {
-        allNews = allNews.filter(r => String(r.id) !== String(id));
-        localStorage.setItem(`esc_cache_${NEWS_TABLE}`, JSON.stringify(allNews));
-        document.getElementById('newsTabCountBadge').textContent = allNews.length;
-        renderNewsTab();
+        showToast('새 소식 DB 삭제 실패', true);
       }
       showToast('삭제되었습니다.');
     }
