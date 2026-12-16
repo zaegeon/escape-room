@@ -433,16 +433,18 @@
     </div>
 
     <!-- ======================================================= -->
-    <!-- TAB 4: 새 소식 탭 ([이벤트, 신규, 폐업] 게시판 표 + 상세 보기)   -->
+    <!-- TAB 4: 새 소식 탭 (이벤트, 신규, 폐업, 운영변경, 기타 게시판)   -->
     <!-- ======================================================= -->
     <div id="tabPanel-news" class="hidden space-y-5">
       <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-1.5 flex-wrap" id="newsPrefixFilterBar">
             <button type="button" onclick="setNewsPrefixFilter('전체')" id="newsPrefix-전체" class="px-3 py-1.5 rounded-xl text-sm font-bold bg-slate-900 dark:bg-blue-600 text-white transition">전체 소식</button>
-            <button type="button" onclick="setNewsPrefixFilter('이벤트')" id="newsPrefix-이벤트" class="px-3 py-1.5 rounded-xl text-sm font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800 transition">[이벤트]</button>
-            <button type="button" onclick="setNewsPrefixFilter('신규')" id="newsPrefix-신규" class="px-3 py-1.5 rounded-xl text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800 transition">[신규]</button>
-            <button type="button" onclick="setNewsPrefixFilter('폐업')" id="newsPrefix-폐업" class="px-3 py-1.5 rounded-xl text-sm font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800 transition">[폐업]</button>
+            <button type="button" onclick="setNewsPrefixFilter('이벤트')" id="newsPrefix-이벤트" class="px-3 py-1.5 rounded-xl text-sm font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800 transition">이벤트</button>
+            <button type="button" onclick="setNewsPrefixFilter('신규')" id="newsPrefix-신규" class="px-3 py-1.5 rounded-xl text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800 transition">신규</button>
+            <button type="button" onclick="setNewsPrefixFilter('폐업')" id="newsPrefix-폐업" class="px-3 py-1.5 rounded-xl text-sm font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800 transition">폐업</button>
+            <button type="button" onclick="setNewsPrefixFilter('운영변경')" id="newsPrefix-운영변경" class="px-3 py-1.5 rounded-xl text-sm font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800 transition">운영변경</button>
+            <button type="button" onclick="setNewsPrefixFilter('기타')" id="newsPrefix-기타" class="px-3 py-1.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 transition">기타</button>
           </div>
 
           <div class="relative min-w-[220px] flex-1 sm:flex-initial">
@@ -467,6 +469,7 @@
               <th class="py-3 px-3 whitespace-nowrap bg-slate-50 dark:bg-slate-800">매장명</th>
               <th class="py-3 px-3 whitespace-nowrap bg-slate-50 dark:bg-slate-800">테마명</th>
               <th class="py-3 px-3 whitespace-nowrap bg-slate-50 dark:bg-slate-800">제목</th>
+              <th class="py-3 px-3 whitespace-nowrap bg-slate-50 dark:bg-slate-800">일정/예정일</th>
               <th class="py-3 px-3 whitespace-nowrap bg-slate-50 dark:bg-slate-800 w-28">등록일</th>
             </tr>
           </thead>
@@ -845,7 +848,7 @@
     </div>
   </div>
 
-  <!-- MODAL D: 새 소식 등록/수정 모달 ([이벤트, 신규, 폐업] 구분) -->
+  <!-- MODAL D: 새 소식 등록/수정 모달 (이벤트, 신규, 폐업, 운영변경, 기타 구분) -->
   <div id="newsModal" onclick="if(event.target===this) closeModal('newsModal')" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-4 sm:p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90dvh] overflow-y-auto">
       <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
@@ -857,10 +860,12 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">구분 <span class="text-rose-500">*</span></label>
-            <select id="n_prefix" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm font-bold">
-              <option value="이벤트">[이벤트]</option>
-              <option value="신규">[신규]</option>
-              <option value="폐업">[폐업]</option>
+            <select id="n_prefix" onchange="onNewsPrefixModalChange()" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm font-bold">
+              <option value="이벤트">이벤트</option>
+              <option value="신규">신규</option>
+              <option value="폐업">폐업</option>
+              <option value="운영변경">운영변경</option>
+              <option value="기타">기타</option>
             </select>
           </div>
           <div>
@@ -870,6 +875,16 @@
           <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">세부지역</label>
             <input type="text" id="n_sub_region" placeholder="예: 홍대, 강남, 건대" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+          </div>
+        </div>
+        <div id="newsEtcDatesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 rounded-xl p-2.5">
+          <div id="newsEtcStartWrap">
+            <label id="n_etc_start_label" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">이벤트 시작일 <span class="text-xs font-normal text-slate-400">(선택)</span></label>
+            <input type="date" id="n_etc_start_date" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+          </div>
+          <div id="newsEtcEndWrap">
+            <label id="n_etc_end_label" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">이벤트 종료일 <span class="text-xs font-normal text-slate-400">(선택)</span></label>
+            <input type="date" id="n_etc_end_date" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1419,7 +1434,7 @@
         if (excelWrap) excelWrap.classList.add('hidden');
         if (excelBtn) excelBtn.classList.add('hidden');
       } else {
-        document.getElementById('adminToolbarTitle').textContent = '관리자 데이터 관리 · 새 소식 탭 ([이벤트, 신규, 폐업])';
+        document.getElementById('adminToolbarTitle').textContent = '관리자 데이터 관리 · 새 소식 탭 (이벤트, 신규, 폐업, 운영변경, 기타)';
         document.getElementById('adminCreateBtnLabel').textContent = '새 소식 등록';
         if (excelWrap) excelWrap.classList.add('hidden');
         if (excelBtn) excelBtn.classList.add('hidden');
@@ -2567,23 +2582,77 @@
     }
 
     // =========================================================
-    // TAB 4: 새 소식 탭 ([이벤트, 신규, 폐업] 게시판 표 + 상세 보기 + 10개 페이지네이션)
+    // TAB 4: 새 소식 탭 (이벤트, 신규, 폐업, 운영변경, 기타 게시판 표 + 상세 보기 + 10개 페이지네이션)
     // =========================================================
     const NEWS_PAGE_SIZE = 10;
     let newsCurrentPage = 1;
     let currentRenderedNewsMap = new Map();
 
     function normalizeNewsPrefix(raw) {
-      const s = String(raw || '').trim();
+      const s = String(raw || '').trim().replace(/^\[|\]$/g, '');
       if (s === '할인이벤트' || s === '이벤트') return '이벤트';
       if (s === '폐업') return '폐업';
+      if (s === '운영변경') return '운영변경';
+      if (s === '기타') return '기타';
       return '신규';
+    }
+
+    function getNewsDateConfig(prefix) {
+      const norm = normalizeNewsPrefix(prefix);
+      if (norm === '이벤트') {
+        return { startLabel: '이벤트 시작일', endLabel: '이벤트 종료일', showEnd: true };
+      }
+      if (norm === '폐업') {
+        return { startLabel: '폐업 예정일', endLabel: '', showEnd: false };
+      }
+      if (norm === '신규') {
+        return { startLabel: '오픈 예정일', endLabel: '', showEnd: false };
+      }
+      if (norm === '운영변경') {
+        return { startLabel: '운영 변경일', endLabel: '', showEnd: false };
+      }
+      return { startLabel: '시작일', endLabel: '종료일', showEnd: true };
+    }
+
+    function onNewsPrefixModalChange() {
+      const prefixEl = document.getElementById('n_prefix');
+      const startLabelEl = document.getElementById('n_etc_start_label');
+      const endLabelEl = document.getElementById('n_etc_end_label');
+      const endWrapEl = document.getElementById('newsEtcEndWrap');
+      const endInputEl = document.getElementById('n_etc_end_date');
+      if (!prefixEl || !startLabelEl || !endWrapEl) return;
+
+      const cfg = getNewsDateConfig(prefixEl.value);
+      startLabelEl.innerHTML = `${cfg.startLabel} <span class="text-xs font-normal text-slate-400">(선택)</span>`;
+      if (cfg.showEnd) {
+        endWrapEl.classList.remove('hidden');
+        if (endLabelEl) {
+          endLabelEl.innerHTML = `${cfg.endLabel} <span class="text-xs font-normal text-slate-400">(선택)</span>`;
+        }
+      } else {
+        endWrapEl.classList.add('hidden');
+        if (endInputEl) endInputEl.value = '';
+      }
+    }
+
+    function formatNewsScheduleSummary(item) {
+      const norm = normalizeNewsPrefix(item.prefix);
+      const cfg = getNewsDateConfig(norm);
+      const sDate = (item.etc_start_date || '').trim();
+      const eDate = (item.etc_end_date || '').trim();
+      if (!sDate && !eDate) return '';
+      if (cfg.showEnd) {
+        if (sDate && eDate) return `${sDate} ~ ${eDate}`;
+        if (sDate) return `${cfg.startLabel}: ${sDate}`;
+        return `${cfg.endLabel}: ${eDate}`;
+      }
+      return sDate ? `${cfg.startLabel}: ${sDate}` : '';
     }
 
     function setNewsPrefixFilter(prefix) {
       newsPrefixFilter = prefix;
       newsCurrentPage = 1;
-      ['전체', '이벤트', '신규', '폐업'].forEach(p => {
+      ['전체', '이벤트', '신규', '폐업', '운영변경', '기타'].forEach(p => {
         const btn = document.getElementById(`newsPrefix-${p}`);
         if (!btn) return;
         if (p === prefix) {
@@ -2594,6 +2663,10 @@
           btn.className = 'px-3 py-1.5 rounded-xl text-sm font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800 transition';
         } else if (p === '신규') {
           btn.className = 'px-3 py-1.5 rounded-xl text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800 transition';
+        } else if (p === '운영변경') {
+          btn.className = 'px-3 py-1.5 rounded-xl text-sm font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800 transition';
+        } else if (p === '기타') {
+          btn.className = 'px-3 py-1.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 transition';
         } else {
           btn.className = 'px-3 py-1.5 rounded-xl text-sm font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition';
         }
@@ -2624,6 +2697,8 @@
       const norm = normalizeNewsPrefix(prefix);
       if (norm === '이벤트') return 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300';
       if (norm === '폐업') return 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300';
+      if (norm === '운영변경') return 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300';
+      if (norm === '기타') return 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
       return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300';
     }
 
@@ -2688,6 +2763,8 @@
           _autoClosed: true,
           prefix: '폐업',
           news_date: t.closed_date,
+          etc_start_date: t.closed_date,
+          etc_end_date: null,
           sub_region: (t.sub_region || t.region || '').trim(),
           store_name: t.store_name,
           theme_name: t.theme_name,
@@ -2703,12 +2780,14 @@
           const dispTitle = resolveNewsDisplayTitle(item);
           const regDate = (item.news_date || (item.created_at ? String(item.created_at).slice(0, 10) : '')).trim();
           const imgs = normalizeNewsImages(item);
+          const scheduleText = formatNewsScheduleSummary({ ...item, prefix: normPrefix });
           return {
             ...item,
             _normPrefix: normPrefix,
             _subRegion: subReg,
             _displayTitle: dispTitle,
             _regDate: regDate,
+            _scheduleText: scheduleText,
             _images: imgs
           };
         })
@@ -2717,7 +2796,7 @@
           if (kw) {
             const hay = [
               item._normPrefix, item._subRegion, item.store_name, item.theme_name,
-              item._displayTitle, item.content, item._regDate
+              item._displayTitle, item.content, item._regDate, item._scheduleText
             ].join(' ').toLowerCase();
             if (!hay.includes(kw)) return false;
           }
@@ -2746,7 +2825,7 @@
       if (!tbody) return;
 
       if (pageItems.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">표시할 새 소식이 없습니다.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400">표시할 새 소식이 없습니다.</td></tr>`;
       } else {
         tbody.innerHTML = pageItems.map((item, idx) => {
           const rowNo = totalCount - (startIdx + idx);
@@ -2757,7 +2836,7 @@
             <tr onclick="openNewsDetailModal('${escapeAttr(item.id)}')" class="hover:bg-blue-50/50 dark:hover:bg-slate-800/60 cursor-pointer transition">
               <td class="py-3 px-3 font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">${rowNo}</td>
               <td class="py-3 px-3 whitespace-nowrap">
-                <span class="font-bold text-xs sm:text-sm px-2 py-0.5 rounded-lg ${getNewsPrefixBadgeClass(item._normPrefix)}">[${escapeAttr(item._normPrefix)}]</span>
+                <span class="font-bold text-xs sm:text-sm px-2 py-0.5 rounded-lg ${getNewsPrefixBadgeClass(item._normPrefix)}">${escapeAttr(item._normPrefix)}</span>
               </td>
               <td class="py-3 px-3 whitespace-nowrap text-slate-600 dark:text-slate-300">${escapeAttr(item._subRegion || '-')}</td>
               <td class="py-3 px-3 whitespace-nowrap font-medium">${escapeAttr(item.store_name || '-')}</td>
@@ -2768,6 +2847,7 @@
                   ${photoBadge}
                 </div>
               </td>
+              <td class="py-3 px-3 whitespace-nowrap text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300">${escapeAttr(item._scheduleText || '-')}</td>
               <td class="py-3 px-3 whitespace-nowrap text-sm text-slate-500 dark:text-slate-400">${escapeAttr(item._regDate || '-')}</td>
             </tr>
           `;
@@ -2828,12 +2908,26 @@
       const imgs = item._images || normalizeNewsImages(item);
       const safeIdx = imgs.length > 0 ? Math.max(0, Math.min(imgs.length - 1, Number(activeImgIdx) || 0)) : 0;
 
+      const cfg = getNewsDateConfig(normPrefix);
+      const sDate = (item.etc_start_date || '').trim();
+      const eDate = (item.etc_end_date || '').trim();
+      const dateBadges = [];
+      if (sDate) dateBadges.push(`${cfg.startLabel}: ${sDate}`);
+      if (cfg.showEnd && eDate) dateBadges.push(`${cfg.endLabel}: ${eDate}`);
+
       const metaParts = [
         subReg ? `세부지역: ${subReg}` : '',
         item.store_name ? `매장: ${item.store_name}` : '',
         item.theme_name ? `테마: ${item.theme_name}` : '',
         regDate ? `등록일: ${regDate}` : ''
       ].filter(Boolean);
+
+      const scheduleBannerHtml = dateBadges.length > 0
+        ? `<div class="flex items-center gap-2 flex-wrap bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800/70 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-blue-800 dark:text-blue-200">
+             <i class="fa-regular fa-calendar-check text-blue-600 dark:text-blue-400"></i>
+             ${dateBadges.map(b => `<span>${escapeAttr(b)}</span>`).join('<span class="text-blue-300 dark:text-blue-700">|</span>')}
+           </div>`
+        : '';
 
       const galleryHtml = imgs.length > 0
         ? `
@@ -2881,13 +2975,15 @@
         <div class="flex items-start justify-between gap-3 pb-2.5 border-b border-slate-100 dark:border-slate-800">
           <div class="min-w-0 flex-1 space-y-1">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-bold text-xs sm:text-sm px-2.5 py-0.5 rounded-lg ${getNewsPrefixBadgeClass(normPrefix)}">[${escapeAttr(normPrefix)}]</span>
+              <span class="font-bold text-xs sm:text-sm px-2.5 py-0.5 rounded-lg ${getNewsPrefixBadgeClass(normPrefix)}">${escapeAttr(normPrefix)}</span>
               ${metaParts.map(m => `<span class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">${escapeAttr(m)}</span>`).join('<span class="text-slate-300 dark:text-slate-700">·</span>')}
             </div>
             <h3 class="font-bold text-lg sm:text-xl break-words">${escapeAttr(dispTitle)}</h3>
           </div>
           <button type="button" onclick="closeModal('detailModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"><i class="fa-solid fa-xmark"></i></button>
         </div>
+
+        ${scheduleBannerHtml}
 
         ${galleryHtml}
 
@@ -2941,9 +3037,7 @@
 
       const mergedImgs = [...existingImgs, ...addedUrls];
       const mergedContent = extraText
-        ? (target.content ? `${target.content}
-
-${extraText}` : extraText)
+        ? (target.content ? `${target.content}\n\n${extraText}` : extraText)
         : (target.content || '');
 
       const updatePayload = {
@@ -3094,11 +3188,14 @@ ${extraText}` : extraText)
         document.getElementById('newsModalTitle').textContent = '새 소식 수정';
         document.getElementById('n_prefix').value = normalizeNewsPrefix(target.prefix);
         document.getElementById('n_news_date').value = target.news_date || '';
+        document.getElementById('n_etc_start_date').value = target.etc_start_date || '';
+        document.getElementById('n_etc_end_date').value = target.etc_end_date || '';
         document.getElementById('n_sub_region').value = target.sub_region || '';
         document.getElementById('n_store_name').value = target.store_name || '';
         document.getElementById('n_theme_name').value = target.theme_name || '';
         document.getElementById('n_title').value = target.title || '';
         document.getElementById('n_content').value = target.content || '';
+        onNewsPrefixModalChange();
         const existingImgs = normalizeNewsImages(target);
         newsDraftImages = existingImgs.map(u => ({ src: u, file: null, isNew: false }));
         renderNewsDraftImagePreviews();
@@ -3106,11 +3203,14 @@ ${extraText}` : extraText)
         document.getElementById('newsModalTitle').textContent = '새 소식 등록';
         document.getElementById('n_prefix').value = '이벤트';
         document.getElementById('n_news_date').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('n_etc_start_date').value = '';
+        document.getElementById('n_etc_end_date').value = '';
         document.getElementById('n_sub_region').value = '';
         document.getElementById('n_store_name').value = '';
         document.getElementById('n_theme_name').value = '';
         document.getElementById('n_title').value = '';
         document.getElementById('n_content').value = '';
+        onNewsPrefixModalChange();
         clearNewsImageSelection();
       }
       document.getElementById('newsModal').classList.remove('hidden');
@@ -3144,10 +3244,17 @@ ${extraText}` : extraText)
         }
       }
 
+      const normPrefix = normalizeNewsPrefix(document.getElementById('n_prefix').value);
+      const dateCfg = getNewsDateConfig(normPrefix);
+      const etcStartVal = strOrNull(document.getElementById('n_etc_start_date').value);
+      const etcEndVal = dateCfg.showEnd ? strOrNull(document.getElementById('n_etc_end_date').value) : null;
+
       const primaryImageUrl = finalUrls[0] || null;
       const payload = {
-        prefix: normalizeNewsPrefix(document.getElementById('n_prefix').value),
+        prefix: normPrefix,
         news_date: strOrNull(document.getElementById('n_news_date').value),
+        etc_start_date: etcStartVal,
+        etc_end_date: etcEndVal,
         sub_region: strOrNull(document.getElementById('n_sub_region').value),
         store_name: strOrNull(document.getElementById('n_store_name').value),
         theme_name: strOrNull(document.getElementById('n_theme_name').value),
@@ -3160,14 +3267,13 @@ ${extraText}` : extraText)
       try {
         if (editId) {
           let { error } = await sbClient.from(NEWS_TABLE).update(payload).eq('id', editId);
-          if (error && (error.code === 'PGRST204' || /sub_region|title|image_url|image_urls|column .* does not exist|schema cache/i.test(error.message || ''))) {
+          if (error && (error.code === 'PGRST204' || /etc_start_date|etc_end_date|sub_region|title|image_url|image_urls|column .* does not exist|schema cache/i.test(error.message || ''))) {
             const fallback = {
               prefix: payload.prefix,
               news_date: payload.news_date,
               store_name: payload.store_name,
               theme_name: payload.theme_name,
-              content: payload.title ? `[${payload.title}]
-${payload.content}` : payload.content,
+              content: payload.title ? `[${payload.title}]\n${payload.content}` : payload.content,
               image_url: payload.image_url
             };
             const retry = await sbClient.from(NEWS_TABLE).update(fallback).eq('id', editId);
@@ -3177,14 +3283,13 @@ ${payload.content}` : payload.content,
           showToast('새 소식이 수정되었습니다.');
         } else {
           let { error } = await sbClient.from(NEWS_TABLE).insert(payload);
-          if (error && (error.code === 'PGRST204' || /sub_region|title|image_url|image_urls|column .* does not exist|schema cache/i.test(error.message || ''))) {
+          if (error && (error.code === 'PGRST204' || /etc_start_date|etc_end_date|sub_region|title|image_url|image_urls|column .* does not exist|schema cache/i.test(error.message || ''))) {
             const fallback = {
               prefix: payload.prefix,
               news_date: payload.news_date,
               store_name: payload.store_name,
               theme_name: payload.theme_name,
-              content: payload.title ? `[${payload.title}]
-${payload.content}` : payload.content,
+              content: payload.title ? `[${payload.title}]\n${payload.content}` : payload.content,
               image_url: payload.image_url
             };
             const retry = await sbClient.from(NEWS_TABLE).insert(fallback);
