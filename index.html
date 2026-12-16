@@ -2645,9 +2645,7 @@
             }
           } catch (e) {}
         }
-        s.split(/
-?
-|,/).map(part => part.trim()).filter(Boolean).forEach(part => {
+        s.split(/\r?\n|,/).map(part => part.trim()).filter(Boolean).forEach(part => {
           if (!urls.includes(part)) urls.push(part);
         });
       };
@@ -2673,9 +2671,7 @@
     function resolveNewsDisplayTitle(item) {
       const explicitTitle = (item.title || '').trim();
       if (explicitTitle) return explicitTitle;
-      const contentFirstLine = String(item.content || '').split(/
-?
-/)[0].trim();
+      const contentFirstLine = String(item.content || '').split(/\r?\n/)[0].trim();
       if (contentFirstLine) return contentFirstLine;
       return [item.store_name, item.theme_name].filter(Boolean).join(' · ') || '제목 없음';
     }
@@ -3042,9 +3038,7 @@ ${extraText}` : extraText)
       if (!input) return;
       const raw = (input.value || '').trim();
       if (!raw) return;
-      const parts = raw.split(/
-?
-|,/).map(s => s.trim()).filter(Boolean);
+      const parts = raw.split(/\r?\n|,/).map(s => s.trim()).filter(Boolean);
       parts.forEach(u => {
         if (!newsDraftImages.some(d => d.src === u)) {
           newsDraftImages.push({ src: u, file: null, isNew: false });
@@ -3129,9 +3123,7 @@ ${extraText}` : extraText)
 
       const typedUrl = strOrNull(document.getElementById('n_image_url').value);
       if (typedUrl) {
-        typedUrl.split(/
-?
-|,/).map(s => s.trim()).filter(Boolean).forEach(u => {
+        typedUrl.split(/\r?\n|,/).map(s => s.trim()).filter(Boolean).forEach(u => {
           if (!newsDraftImages.some(d => d.src === u)) {
             newsDraftImages.push({ src: u, file: null, isNew: false });
           }
