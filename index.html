@@ -2614,8 +2614,8 @@
       const eDate = String(item?.etc_end_date || '').trim().slice(0, 10);
       if (!eDate) return false;
       const todayStr = getLocalTodayStr();
-      // etc_end_date가 TODAY()보다 크면(미래/이후이면) '이벤트(종료)'로 분류 (요청 기준 반영)
-      return eDate > todayStr;
+      // 구분을 [이벤트] 등으로 등록했더라도 종료일(etc_end_date)이 오늘 이전(< TODAY())이면 종료된 이벤트로 분류
+      return eDate < todayStr;
     }
 
     function resolveEffectiveNewsCategory(item) {
@@ -2827,18 +2827,15 @@
           };
         })
         .filter(item => {
-          const eDate = String(item.etc_end_date || '').trim().slice(0, 10);
           if (newsPrefixFilter === '전체_진행중') {
-            // 디폴트: '이벤트(종료)'를 제외한 전체 + etc_end_date가 있는 경우 TODAY()보다 작은 값만 표에 노출
+            // 디폴트: 종료된 이벤트('이벤트(종료)')를 제외한 전체만 표에 노출
             if (item._isEndedEvent) return false;
-            if (eDate && !(eDate < todayStr)) return false;
           } else if (newsPrefixFilter === '이벤트 종료') {
             if (!item._isEndedEvent) return false;
           } else if (newsPrefixFilter === '전체_모두') {
             // 전체(종료 포함)
           } else {
             if (item._effectiveCategory !== newsPrefixFilter) return false;
-            if (eDate && !(eDate < todayStr)) return false;
           }
 
           if (kw) {
