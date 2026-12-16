@@ -270,7 +270,7 @@
         <!-- 4. 문구 삭제 후 건수 및 필터 초기화만 깔끔하게 유지 -->
         <div class="flex items-center justify-between text-sm text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800">
           <span>조회 결과: <strong id="filteredThemesCount" class="text-slate-800 dark:text-slate-200">0</strong>건</span>
-          <button type="button" onclick="resetThemeFilters()" class="text-blue-600 dark:text-blue-400 hover:underline font-semibold">필터 초기화</button>
+
         </div>
       </section>
 
@@ -378,7 +378,7 @@
 
         <div class="flex items-center justify-between text-sm text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800">
           <span>플레이 기록: <strong id="filteredLogsCount" class="text-slate-800 dark:text-slate-200">0</strong>건</span>
-          <button type="button" onclick="resetLogFilters()" class="text-blue-600 dark:text-blue-400 hover:underline font-semibold">필터 초기화</button>
+
         </div>
       </section>
 
@@ -455,7 +455,7 @@
 
         <div class="flex items-center justify-between text-sm text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800">
           <span>전체 <strong id="filteredNewsCount" class="text-slate-800 dark:text-slate-200">0</strong>건 · 페이지 <strong id="newsPageIndicator" class="text-slate-800 dark:text-slate-200">1 / 1</strong></span>
-          <button type="button" onclick="resetNewsFilters()" class="text-blue-600 dark:text-blue-400 hover:underline font-semibold">필터 초기화</button>
+
         </div>
       </section>
 
@@ -465,11 +465,10 @@
             <tr>
               <th class="py-3 px-3 whitespace-nowrap bg-slate-50 dark:bg-slate-800 w-16">No.</th>
               <th class="py-3 px-3 whitespace-nowrap bg-slate-50 dark:bg-slate-800 w-24">구분</th>
-              <th class="py-3 px-3 whitespace-nowrap bg-slate-50 dark:bg-slate-800">세부지역</th>
+              <th class="py-3 px-3 whitespace-nowrap bg-slate-50 dark:bg-slate-800">지역</th>
               <th class="py-3 px-3 whitespace-nowrap bg-slate-50 dark:bg-slate-800">매장명</th>
               <th class="py-3 px-3 whitespace-nowrap bg-slate-50 dark:bg-slate-800">테마명</th>
               <th class="py-3 px-3 whitespace-nowrap bg-slate-50 dark:bg-slate-800">제목</th>
-              <th class="py-3 px-3 whitespace-nowrap bg-slate-50 dark:bg-slate-800">일정/예정일</th>
               <th class="py-3 px-3 whitespace-nowrap bg-slate-50 dark:bg-slate-800 w-28">등록일</th>
             </tr>
           </thead>
@@ -1924,7 +1923,7 @@
       if (!thead) return;
 
       const columns = [
-        { key: 'order_no', label: 'No.', title: '순번' },
+        { key: null, label: 'No.', title: '순번' },
         { key: null, label: '포스터', title: '포스터' },
         { key: 'region', label: '지역', title: '지역' },
         { key: 'sub_region', label: '세부지역', title: '세부지역' },
@@ -2825,7 +2824,7 @@
       if (!tbody) return;
 
       if (pageItems.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400">표시할 새 소식이 없습니다.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">표시할 새 소식이 없습니다.</td></tr>`;
       } else {
         tbody.innerHTML = pageItems.map((item, idx) => {
           const rowNo = totalCount - (startIdx + idx);
@@ -2847,7 +2846,6 @@
                   ${photoBadge}
                 </div>
               </td>
-              <td class="py-3 px-3 whitespace-nowrap text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300">${escapeAttr(item._scheduleText || '-')}</td>
               <td class="py-3 px-3 whitespace-nowrap text-sm text-slate-500 dark:text-slate-400">${escapeAttr(item._regDate || '-')}</td>
             </tr>
           `;
