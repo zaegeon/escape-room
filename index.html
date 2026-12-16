@@ -698,11 +698,15 @@
               <option value="">세부지역 선택 (지역 먼저 선택)</option>
             </select>
           </div>
-          <div>
-            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">장르</label>
-            <select id="t_genre" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm">
-              <option value="">장르 선택</option>
-            </select>
+          <div class="sm:col-span-3">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <label class="block font-semibold text-slate-600 dark:text-slate-300">장르 <span class="text-xs font-normal text-slate-400">(복수 선택 가능 · [기타] 선택 시 단독 입력)</span></label>
+              <button type="button" onclick="clearThemeModalGenres()" class="text-xs text-slate-400 hover:text-rose-500 font-semibold">선택 해제</button>
+            </div>
+            <div id="t_genre_checkbox_group" class="flex flex-wrap gap-1.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60"></div>
+            <div id="t_genre_etc_wrap" class="hidden mt-2">
+              <input type="text" id="t_genre_etc_text" placeholder="기타 장르명을 직접 입력하세요 (예: 탈출액션, 아케이드)" class="w-full border border-purple-200 dark:border-purple-800 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+            </div>
           </div>
         </div>
 
@@ -978,8 +982,101 @@
 
     const REGION_LIST = ['서울', '경기', '인천', '충청', '전라', '경상', '강원', '제주'];
 
-    // 8. 장르 분류값 (기존 + 추가 요청: 공포, 스릴러, 미스터리, 문제방)
-    const BASE_GENRE_LIST = ['공포', '스릴러', '미스터리', '문제방', '감성', '추리', '판타지', 'SF', '코믹', '드라마', '액션', '잠입', '모험', '기타'];
+    // 8. 장르 분류값 (기존 + 추가 요청: 공포, 스릴러, 미스터리, 문제방, 이머시브)
+    const BASE_GENRE_LIST = ['공포', '스릴러', '미스터리', '문제방', '감성', '추리', '판타지', 'SF', '코믹', '드라마', '액션', '잠입', '모험', '이머시브', '기타'];
+    const MULTI_SELECT_GENRES = BASE_GENRE_LIST.filter(g => g !== '기타');
+
+    function parseThemeGenres(raw) {
+      if (!raw) return [];
+      return String(raw)
+        .split(/[,/|·]+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+
+    function formatThemeGenresDisplay(raw) {
+      const list = parseThemeGenres(raw);
+      return list.length > 0 ? list.join(', ') : '-';
+    }
+
+    function renderThemeGenreCheckboxes(selectedList = [], etcCustomText = '') {
+      const wrap = document.getElementById('t_genre_checkbox_group');
+      const etcWrap = document.getElementById('t_genre_etc_wrap');
+      const etcInput = document.getElementById('t_genre_etc_text');
+      if (!wrap) return;
+
+      const isEtcSelected = selectedList.includes('기타') || !!etcCustomText;
+      const allOptions = [...MULTI_SELECT_GENRES, '기타'];
+
+      wrap.innerHTML = allOptions.map(g => {
+        const checked = g === '기타' ? isEtcSelected : (!isEtcSelected && selectedList.includes(g));
+        const disabled = g !== '기타' && isEtcSelected;
+        const activeCls = checked
+          ? (g === '기타'
+              ? 'bg-amber-600 text-white border-amber-600 shadow-2xs'
+              : 'bg-purple-600 text-white border-purple-600 shadow-2xs')
+          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-purple-400';
+        const disabledCls = disabled ? 'opacity-40 cursor-not-allowed pointer-events-none' : 'cursor-pointer';
+        return `
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs sm:text-sm font-semibold select-none transition ${activeCls} ${disabledCls}">
+            <input type="checkbox" value="${escapeAttr(g)}" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''} onchange="onThemeGenreCheckboxChange(this)" class="sr-only" />
+            <i class="fa-solid ${checked ? 'fa-square-check' : 'fa-square'} text-xs ${checked ? 'text-white' : 'text-slate-300 dark:text-slate-600'}"></i>
+            <span>${escapeAttr(g)}</span>
+          </label>
+        `;
+      }).join('');
+
+      if (etcWrap && etcInput) {
+        etcWrap.classList.toggle('hidden', !isEtcSelected);
+        if (isEtcSelected) {
+          if (etcCustomText !== undefined && etcCustomText !== null) {
+            etcInput.value = etcCustomText;
+          }
+        } else {
+          etcInput.value = '';
+        }
+      }
+    }
+
+    function onThemeGenreCheckboxChange(checkboxEl) {
+      const val = checkboxEl.value;
+      const etcInput = document.getElementById('t_genre_etc_text');
+      const currentEtcText = etcInput ? etcInput.value : '';
+
+      if (val === '기타') {
+        if (checkboxEl.checked) {
+          // [기타] 선택 시 다른 복수 선택 모두 해제하고 단일 값 모드로 전환
+          renderThemeGenreCheckboxes(['기타'], currentEtcText);
+          if (etcInput) setTimeout(() => etcInput.focus(), 20);
+        } else {
+          renderThemeGenreCheckboxes([], '');
+        }
+        return;
+      }
+
+      // 일반 장르 체크박스 토글 (복수 선택)
+      const wrap = document.getElementById('t_genre_checkbox_group');
+      const checkedVals = Array.from(wrap.querySelectorAll('input[type="checkbox"]:checked'))
+        .map(el => el.value)
+        .filter(v => v !== '기타');
+      renderThemeGenreCheckboxes(checkedVals, '');
+    }
+
+    function clearThemeModalGenres() {
+      renderThemeGenreCheckboxes([], '');
+    }
+
+    function getSelectedThemeGenreValue() {
+      const wrap = document.getElementById('t_genre_checkbox_group');
+      if (!wrap) return null;
+      const checkedVals = Array.from(wrap.querySelectorAll('input[type="checkbox"]:checked')).map(el => el.value);
+      if (checkedVals.includes('기타')) {
+        const customText = (document.getElementById('t_genre_etc_text')?.value || '').trim();
+        return customText || '기타';
+      }
+      const uniqueSelected = Array.from(new Set(checkedVals.filter(Boolean)));
+      return uniqueSelected.length > 0 ? uniqueSelected.join(', ') : null;
+    }
 
     // 정보 탭 엑셀 매핑 (고유 ID는 DB에서 자동 부여)
     const THEME_EXCEL_MAP = {
@@ -1715,7 +1812,7 @@
 
       const genres = Array.from(new Set([
         ...BASE_GENRE_LIST,
-        ...allThemes.map(t => (t.genre || '').trim()).filter(Boolean)
+        ...allThemes.flatMap(t => parseThemeGenres(t.genre))
       ]));
 
       ['logFilterRegion', 'themeFilterRegion'].forEach(id => {
@@ -1743,11 +1840,8 @@
         else sel.value = '';
       });
 
-      const modalGenreSel = document.getElementById('t_genre');
-      if (modalGenreSel) {
-        const prevModalGen = modalGenreSel.value;
-        modalGenreSel.innerHTML = `<option value="">장르 선택</option>` + genres.map(g => `<option value="${g}">${g}</option>`).join('');
-        if (genres.includes(prevModalGen)) modalGenreSel.value = prevModalGen;
+      if (document.getElementById('t_genre_checkbox_group')) {
+        renderThemeGenreCheckboxes([], '');
       }
 
       updateSubRegionFilterOptions('theme', document.getElementById('themeFilterRegion').value);
@@ -1862,6 +1956,15 @@
     function countByField(list, field) {
       const map = new Map();
       list.forEach(item => {
+        if (field === '_genre') {
+          const gList = parseThemeGenres(item[field]);
+          if (gList.length === 0) {
+            map.set('미분류', (map.get('미분류') || 0) + 1);
+          } else {
+            gList.forEach(g => map.set(g, (map.get(g) || 0) + 1));
+          }
+          return;
+        }
         const key = (item[field] || '미분류').toString().trim() || '미분류';
         map.set(key, (map.get(key) || 0) + 1);
       });
@@ -2001,7 +2104,7 @@
         if (statusFilter === 'active' && closed) return false;
         if (reg && reg !== 'ALL' && (t.region || '').trim() !== reg) return false;
         if (subReg && subReg !== 'ALL' && (t.sub_region || '').trim() !== subReg) return false;
-        if (gen && gen !== 'ALL' && (t.genre || '').trim() !== gen) return false;
+        if (gen && gen !== 'ALL' && !parseThemeGenres(t.genre).includes(gen)) return false;
         if (!matchesFearFilter(t._avgFear, fearFilter)) return false;
         if (kw) {
           const hay = [t.region, t.sub_region, t.store_name, t.theme_name, t.genre, t.price_info, t.open_date, t.closed_date].join(' ').toLowerCase();
@@ -2090,7 +2193,7 @@
                   <div class="flex items-center gap-1.5 flex-wrap text-sm">
                     ${t.region ? `<span class="font-semibold text-blue-700 bg-blue-50 dark:bg-blue-950/60 dark:text-blue-300 px-2 py-0.5 rounded">${t.region}</span>` : ''}
                     ${t.sub_region && t.sub_region !== '전체' ? `<span class="font-semibold text-sky-700 bg-sky-50 dark:bg-sky-950/60 dark:text-sky-300 px-2 py-0.5 rounded">${t.sub_region}</span>` : ''}
-                    ${t.genre ? `<span class="font-medium text-purple-700 bg-purple-50 dark:bg-purple-950/60 dark:text-purple-300 px-2 py-0.5 rounded">${t.genre}</span>` : ''}
+                    ${parseThemeGenres(t.genre).map(g => `<span class="font-medium text-purple-700 bg-purple-50 dark:bg-purple-950/60 dark:text-purple-300 px-2 py-0.5 rounded">${escapeAttr(g)}</span>`).join('')}
                   </div>
 
                   <div>
@@ -2123,7 +2226,7 @@
               <td class="py-2.5 px-3 whitespace-nowrap">${t.sub_region || '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap font-medium">${t.store_name || '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap font-bold cursor-pointer hover:text-blue-600 dark:hover:text-blue-400" onclick="openThemeInfoModal('${t.id}')">${t.theme_name || '-'}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap">${t.genre || '-'}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${escapeAttr(formatThemeGenresDisplay(t.genre))}</td>
               <td class="py-2.5 px-3 whitespace-nowrap font-semibold ${getRatingColorClass(t._avgRating)}">${t._avgRating != null ? t._avgRating.toFixed(2) : '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap font-semibold ${getDifficultyColorClass(t._avgDifficulty)}">${t._avgDifficulty != null ? formatIntLevel(t._avgDifficulty) : '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap font-semibold ${getFearColorClass(t._avgFear)}">${t._avgFear != null ? formatIntLevel(t._avgFear) : '-'}</td>
@@ -2260,7 +2363,7 @@
       })).filter(item => {
         if (reg && reg !== 'ALL' && item._region !== reg) return false;
         if (subReg && subReg !== 'ALL' && item._sub_region !== subReg) return false;
-        if (gen && gen !== 'ALL' && item._genre !== gen) return false;
+        if (gen && gen !== 'ALL' && !parseThemeGenres(item._genre).includes(gen)) return false;
         if (!matchesFearFilter(item.fear, fearFilter)) return false;
         if (kw) {
           const hay = [
@@ -2373,7 +2476,7 @@
                       <span class="font-bold bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">#${orderNum}</span>
                       ${item._isClosed ? `<span class="font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">미운영</span>` : ''}
                       ${regionLabel ? `<span class="font-semibold text-blue-700 bg-blue-50 dark:bg-blue-950/60 dark:text-blue-300 px-2 py-0.5 rounded">${regionLabel}</span>` : ''}
-                      ${item._genre ? `<span class="font-medium text-purple-700 bg-purple-50 dark:bg-purple-950/60 dark:text-purple-300 px-2 py-0.5 rounded">${item._genre}</span>` : ''}
+                      ${parseThemeGenres(item._genre).map(g => `<span class="font-medium text-purple-700 bg-purple-50 dark:bg-purple-950/60 dark:text-purple-300 px-2 py-0.5 rounded">${escapeAttr(g)}</span>`).join('')}
                     </div>
                     ${item.headcount != null ? `<span class="text-slate-400 shrink-0">${item.headcount}인</span>` : ''}
                   </div>
@@ -4319,7 +4422,7 @@
       document.getElementById('posterFileInput').value = '';
       document.getElementById('editThemeRowId').value = editRowId || '';
 
-      const fields = ['region', 'genre', 'rating', 'difficulty', 'fear', 'store_name', 'theme_name', 'open_date', 'closed_date', 'price_info', 'playtime', 'water_solo_price', 'solo_room_price', 'price_memo', 'booking_date', 'homepage_url', 'synopsis'];
+      const fields = ['region', 'rating', 'difficulty', 'fear', 'store_name', 'theme_name', 'open_date', 'closed_date', 'price_info', 'playtime', 'water_solo_price', 'solo_room_price', 'price_memo', 'booking_date', 'homepage_url', 'synopsis'];
 
       if (editRowId) {
         const target = allThemes.find(t => String(t.id) === String(editRowId));
@@ -4341,6 +4444,17 @@
           const linkedFear = allLogs.find(l => String(l.theme_code ?? '').trim() === String(target.theme_code ?? '').trim() && l.fear != null)?.fear;
           if (linkedFear != null) document.getElementById('t_fear').value = linkedFear;
         }
+        const parsedGenres = parseThemeGenres(target.genre);
+        const allKnownBase = parsedGenres.length > 0 && parsedGenres.every(g => MULTI_SELECT_GENRES.includes(g));
+        if (parsedGenres.length === 0) {
+          renderThemeGenreCheckboxes([], '');
+        } else if (allKnownBase) {
+          renderThemeGenreCheckboxes(parsedGenres, '');
+        } else {
+          // '기타' 또는 직접 입력한 단일 기타 장르인 경우
+          const customText = parsedGenres.filter(g => g !== '기타').join(', ');
+          renderThemeGenreCheckboxes(['기타'], customText);
+        }
         onModalRegionChange(target.sub_region || '');
         document.getElementById('t_poster_url').value = target.poster_url || '';
         const img = document.getElementById('posterPreviewImg');
@@ -4361,6 +4475,7 @@
         const srYnEl = document.getElementById('t_solo_room_yn');
         if (srYnEl) srYnEl.value = '';
         onSoloRoomYnChange('');
+        renderThemeGenreCheckboxes([], '');
         onModalRegionChange('');
         clearPosterSelection();
       }
@@ -4388,7 +4503,7 @@
           sub_region: strOrNull(document.getElementById('t_sub_region').value),
           store_name: document.getElementById('t_store_name').value.trim(),
           theme_name: document.getElementById('t_theme_name').value.trim(),
-          genre: strOrNull(document.getElementById('t_genre').value),
+          genre: getSelectedThemeGenreValue(),
           rating: numOrNull(document.getElementById('t_rating').value),
           difficulty: numOrNull(document.getElementById('t_difficulty').value),
           fear: numOrNull(document.getElementById('t_fear').value),
