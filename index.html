@@ -5,14 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="format-detection" content="telephone=no" />
   <title>esc-room-zaegeon · 방탈출 통계 & 리뷰 아카이브</title>
-  <link rel="icon" href="/favicon.ico" sizes="any">
-  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png">
-  <link rel="icon" type="image/png" sizes="512x512" href="/android-chrome-512x512.png">
-  <link rel="manifest" href="/site.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./favicon.png" />
+  <link rel="shortcut icon" href="./favicon.png" />
+  <link rel="apple-touch-icon" href="./favicon.png" />
   <script>
     (function() {
       try {
@@ -2826,9 +2822,9 @@
         const imgs = normalizeIdeaImages(item);
         const thumbHtml = imgs.length > 0
           ? `
-            <div class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 aspect-[16/10] group">
-              <img src="${escapeAttr(imgs[0])}" alt="${escapeAttr(item.title || '아이디어')}" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200" />
-              ${imgs.length > 1 ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-lg bg-slate-900/80 text-white text-xs font-bold"><i class="fa-regular fa-images mr-1"></i>+${imgs.length - 1}</span>` : ''}
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/70 text-xs font-bold w-fit">
+              <i class="fa-regular fa-image"></i>
+              <span>첨부 사진 ${imgs.length}장 (클릭하여 보기)</span>
             </div>
           `
           : '';
