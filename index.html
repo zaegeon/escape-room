@@ -657,7 +657,7 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">공포도</label>
-            <input type="number" step="0.1" id="l_fear" max="5" min="0" placeholder="1.5 (0~5)" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+            <input type="number" step="0.1" id="l_fear" max="10" min="0" placeholder="1.5 (0~10)" class="w-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
           </div>
           <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">문제만족도</label>
@@ -1338,8 +1338,9 @@
       if (val === null || val === undefined || val === '') return 'text-slate-400 dark:text-slate-500';
       const n = Number(val);
       if (isNaN(n)) return 'text-slate-400 dark:text-slate-500';
-      const clamped = Math.max(0, Math.min(5, n));
-      const tier = Math.min(9, Math.floor(clamped / 0.5));
+      const scaled = n <= 5 ? n * 2 : n;
+      const clamped = Math.max(0, Math.min(10, scaled));
+      const tier = Math.min(9, Math.floor(clamped / 1.0));
       const palette = [
         'text-slate-600 dark:text-slate-400',       // 0.0 ~ 0.5
         'text-slate-700 dark:text-slate-300',       // 0.5 ~ 1.0
@@ -2535,7 +2536,7 @@
                   <div class="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300 flex-wrap pt-0.5">
                     ${item.satisfaction != null ? `<span class="${getRatingColorClass(item.satisfaction)}"><i class="fa-solid fa-star text-amber-400 mr-0.5"></i>평점 <strong>${Number(item.satisfaction).toFixed(2)}</strong></span>` : ''}
                     ${item.perceived_difficulty != null ? `<span class="${getDifficultyColorClass(item.perceived_difficulty)}">체감난이도 <strong>${formatIntLevel(item.perceived_difficulty)}</strong></span>` : ''}
-                    ${item.fear != null ? `<span class="${getFearColorClass(item.fear)}">공포도 <strong>${formatIntLevel(item.fear)}</strong></span>` : ''}
+                    ${item.fear != null ? `<span class="${getFearColorClass(item.fear)}">공포도 <strong>${String(Number(item.fear))}</strong></span>` : ''}
                     ${item.elapsed_time ? `<span>걸린시간 <strong>${item.elapsed_time}</strong></span>` : ''}
                     ${item.used_hints != null ? `<span>힌트 <strong>${item.used_hints}</strong></span>` : ''}
                   </div>
@@ -2571,7 +2572,7 @@
               <td class="py-2.5 px-3 font-semibold ${getDifficultyColorClass(item.perceived_difficulty)} whitespace-nowrap">${item.perceived_difficulty != null ? formatIntLevel(item.perceived_difficulty) : '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap" title="자물쇠:장치 체감 비중">${escapeAttr(item.lock_device_ratio || '-')}</td>
               <td class="py-2.5 px-3 whitespace-nowrap" title="활동성">${item.activity != null ? formatIntLevel(item.activity) : '-'}</td>
-              <td class="py-2.5 px-3 font-semibold ${getFearColorClass(item.fear)} whitespace-nowrap" title="공포도">${item.fear != null ? formatIntLevel(item.fear) : '-'}</td>
+              <td class="py-2.5 px-3 font-semibold ${getFearColorClass(item.fear)} whitespace-nowrap" title="공포도">${item.fear != null ? String(Number(item.fear)) : '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap"><button type="button" onclick="event.stopPropagation(); openCombinedDetailModal('${item.id}');" class="text-blue-600 dark:text-blue-400 font-semibold hover:underline">더보기</button></td>
             </tr>
           `;
@@ -3982,7 +3983,7 @@
 
       const masterDiffRaw = resolvedMaster?.difficulty;
       const masterDiffText = (masterDiffRaw !== null && masterDiffRaw !== undefined && String(masterDiffRaw).trim() !== '' && !isNaN(Number(masterDiffRaw)))
-        ? formatIntLevel(masterDiffRaw)
+        ? String(Number(masterDiffRaw) * 2)
         : '-';
 
       const masterFearRaw = resolvedMaster?.fear;
@@ -4033,7 +4034,7 @@
           value: item.fear != null ? String(Number(item.fear)) : null,
           colorCls: getFearColorClass(item.fear),
           hoverTitle: `코방 공포도: ${masterFearText}`,
-          eqHtml: item.fear != null ? renderEqualizerBar(Number(item.fear) * 2, 'bg-red-500 dark:bg-red-400') : ''
+          eqHtml: item.fear != null ? renderEqualizerBar(Number(item.fear), 'bg-red-500 dark:bg-red-400') : ''
         },
 
         {
