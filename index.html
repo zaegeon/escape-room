@@ -573,9 +573,15 @@
             <label class="font-bold text-blue-900 dark:text-blue-200"><i class="fa-solid fa-link text-blue-600 mr-1"></i>정보 탭에서 테마 선택 (전체 정보 자동 연동)</label>
             <button type="button" onclick="closeModal('logModal'); switchMainTab('themes'); openThemeModal();" class="text-sm font-semibold text-blue-700 dark:text-blue-300 hover:underline">+ 새 정보 먼저 등록</button>
           </div>
-          <select id="l_theme_code" onchange="onSelectThemeCodeForLog(this.value)" class="w-full border border-blue-200 dark:border-blue-800 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-2 text-sm font-semibold focus:outline-none focus:border-blue-500">
-            <option value="">-- 정보 탭의 테마 선택 (선택 시 매장·테마명 및 전체 정보 자동 연동) --</option>
-          </select>
+          <div class="relative">
+            <input type="hidden" id="l_theme_code" value="" />
+            <div class="relative flex items-center">
+              <i class="fa-solid fa-magnifying-glass text-blue-500 text-xs absolute left-3 pointer-events-none"></i>
+              <input type="text" id="l_theme_search_input" oninput="onLogThemeSearchInput()" onfocus="openLogThemeSearchDropdown()" autocomplete="off" placeholder="매장명, 테마명, 지역으로 DB 테마 검색..." class="w-full pl-8 pr-16 py-2 border border-blue-200 dark:border-blue-800 bg-white dark:bg-slate-800 rounded-lg text-sm font-semibold focus:outline-none focus:border-blue-500" />
+              <button type="button" id="l_theme_clear_btn" onclick="clearSelectedThemeForLog()" class="hidden absolute right-2 px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-rose-50 hover:text-rose-600 transition">해제</button>
+            </div>
+            <div id="l_theme_search_results" class="hidden mt-1.5 max-h-52 overflow-y-auto rounded-xl border border-blue-200 dark:border-blue-800 bg-white dark:bg-slate-900 shadow-lg divide-y divide-slate-100 dark:divide-slate-800 z-20"></div>
+          </div>
 
           <div id="linkedThemePreviewBox" class="hidden bg-white dark:bg-slate-900 border border-blue-100 dark:border-blue-900 rounded-xl p-2.5 flex items-center gap-3">
             <img id="linkedThemePoster" src="" alt="포스터" class="hidden w-12 h-16 object-cover rounded-lg border border-slate-200 dark:border-slate-700 shrink-0" />
@@ -4142,19 +4148,113 @@
     // =========================================================
     // 플레이 기록 모달 (고유 ID는 value에만 담고 UI에서는 고유 ID 번호 숨김)
     // =========================================================
-    function populateThemeSelectOptions(selectedCode = '') {
-      const sel = document.getElementById('l_theme_code');
+    function formatThemeSearchOptionText(t) {
+      const regPart = [t.region, t.sub_region && t.sub_region !== '전체' ? t.sub_region : ''].filter(Boolean).join('/');
+      return `${t.store_name || ''} - ${t.theme_name || ''}${isThemeClosed(t) ? ' [미운영]' : ''}${regPart ? ' (' + regPart + ')' : ''}`;
+    }
+
+    function renderLogThemeSearchResults(filterText = '') {
+      const listEl = document.getElementById('l_theme_search_results');
+      if (!listEl) return;
+      const q = String(filterText || '').trim().toLowerCase();
       const sorted = [...allThemes].sort((a, b) =>
         String(a.store_name || '').localeCompare(String(b.store_name || ''), 'ko') ||
         String(a.theme_name || '').localeCompare(String(b.theme_name || ''), 'ko')
       );
-      sel.innerHTML = `<option value="">-- 정보 탭의 테마 선택 (선택 시 매장·테마명 및 전체 정보 자동 가져오기) --</option>` +
-        sorted.map(t => {
-          const regPart = [t.region, t.sub_region && t.sub_region !== '전체' ? t.sub_region : ''].filter(Boolean).join('/');
-          return `<option value="${t.theme_code}">${t.store_name} - ${t.theme_name}${isThemeClosed(t) ? ' [미운영]' : ''}${regPart ? ' (' + regPart + ')' : ''}</option>`;
-        }).join('');
-      if (selectedCode !== null && selectedCode !== undefined && selectedCode !== '') {
-        sel.value = String(selectedCode);
+      const matches = sorted.filter(t => {
+        if (!q) return true;
+        const hay = [t.store_name, t.theme_name, t.region, t.sub_region, t.genre].join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+
+      if (matches.length === 0) {
+        listEl.innerHTML = `<div class="px-3 py-2.5 text-xs text-slate-400">검색 결과가 없습니다.</div>`;
+        listEl.classList.remove('hidden');
+        return;
+      }
+
+      listEl.innerHTML = matches.slice(0, 30).map(t => {
+        const regPart = [t.region, t.sub_region && t.sub_region !== '전체' ? t.sub_region : ''].filter(Boolean).join('/');
+        const closedBadge = isThemeClosed(t)
+          ? `<span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300">미운영</span>`
+          : '';
+        return `
+          <button type="button" onclick="selectLogThemeFromSearch('${escapeAttr(t.theme_code)}')" class="w-full text-left px-3 py-2 hover:bg-blue-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2 transition">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${escapeAttr(t.store_name || '')}</span>
+                <span class="text-xs text-slate-400">·</span>
+                <span class="text-xs font-extrabold text-blue-700 dark:text-blue-300 truncate">${escapeAttr(t.theme_name || '')}</span>
+                ${closedBadge}
+              </div>
+              ${(regPart || t.genre) ? `<p class="text-[11px] text-slate-400 truncate mt-0.5">${escapeAttr([regPart, t.genre].filter(Boolean).join(' · '))}</p>` : ''}
+            </div>
+            <i class="fa-solid fa-check text-xs text-blue-500 shrink-0"></i>
+          </button>
+        `;
+      }).join('');
+      listEl.classList.remove('hidden');
+    }
+
+    function openLogThemeSearchDropdown() {
+      const input = document.getElementById('l_theme_search_input');
+      renderLogThemeSearchResults(input ? input.value : '');
+    }
+
+    function onLogThemeSearchInput() {
+      const input = document.getElementById('l_theme_search_input');
+      const codeInput = document.getElementById('l_theme_code');
+      const clearBtn = document.getElementById('l_theme_clear_btn');
+      if (codeInput) codeInput.value = '';
+      if (clearBtn) clearBtn.classList.toggle('hidden', !(input && input.value.trim()));
+      renderLogThemeSearchResults(input ? input.value : '');
+    }
+
+    function selectLogThemeFromSearch(code) {
+      const codeInput = document.getElementById('l_theme_code');
+      const searchInput = document.getElementById('l_theme_search_input');
+      const listEl = document.getElementById('l_theme_search_results');
+      const clearBtn = document.getElementById('l_theme_clear_btn');
+      const master = getThemeByCode(code);
+      if (codeInput) codeInput.value = code || '';
+      if (searchInput && master) {
+        searchInput.value = formatThemeSearchOptionText(master);
+      }
+      if (clearBtn) clearBtn.classList.remove('hidden');
+      if (listEl) listEl.classList.add('hidden');
+      onSelectThemeCodeForLog(code);
+    }
+
+    function clearSelectedThemeForLog() {
+      const codeInput = document.getElementById('l_theme_code');
+      const searchInput = document.getElementById('l_theme_search_input');
+      const clearBtn = document.getElementById('l_theme_clear_btn');
+      const listEl = document.getElementById('l_theme_search_results');
+      if (codeInput) codeInput.value = '';
+      if (searchInput) searchInput.value = '';
+      if (clearBtn) clearBtn.classList.add('hidden');
+      if (listEl) listEl.classList.add('hidden');
+      onSelectThemeCodeForLog('');
+    }
+
+    function populateThemeSelectOptions(selectedCode = '') {
+      const codeInput = document.getElementById('l_theme_code');
+      const searchInput = document.getElementById('l_theme_search_input');
+      const clearBtn = document.getElementById('l_theme_clear_btn');
+      const listEl = document.getElementById('l_theme_search_results');
+      if (listEl) listEl.classList.add('hidden');
+
+      if (selectedCode !== null && selectedCode !== undefined && String(selectedCode).trim() !== '') {
+        const master = getThemeByCode(selectedCode);
+        if (codeInput) codeInput.value = String(selectedCode);
+        if (searchInput) {
+          searchInput.value = master ? formatThemeSearchOptionText(master) : String(selectedCode);
+        }
+        if (clearBtn) clearBtn.classList.remove('hidden');
+      } else {
+        if (codeInput) codeInput.value = '';
+        if (searchInput) searchInput.value = '';
+        if (clearBtn) clearBtn.classList.add('hidden');
       }
     }
 
