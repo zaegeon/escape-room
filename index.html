@@ -520,7 +520,7 @@
   </footer>
 
   <!-- 관리자 로그인 모달 -->
-  <div id="adminLoginModal" onclick="if(event.target===this) closeModal('adminLoginModal')" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+  <div id="adminLoginModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800">
       <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
         <div>
@@ -548,17 +548,17 @@
   </div>
 
   <!-- 통합 상세 열람 모달 (10. 고유 ID 미노출) -->
-  <div id="detailModal" onclick="if(event.target===this) closeModal('detailModal')" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-4">
+  <div id="detailModal" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-4">
     <div id="detailModalContent" class="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-2xl p-4 sm:p-6 space-y-4 mx-auto shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[88dvh] overflow-y-auto"></div>
   </div>
 
   <!-- 정보 탭 전용 상세 팝업 모달 (포스터 사진, 테마명, 가격, 시놉시스, [홈페이지] 하이퍼링크) -->
-  <div id="themeInfoModal" onclick="if(event.target===this) closeModal('themeInfoModal')" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-4">
+  <div id="themeInfoModal" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-4">
     <div id="themeInfoModalContent" class="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[88dvh] overflow-y-auto"></div>
   </div>
 
   <!-- MODAL A: 플레이 기록 등록/수정 모달 (고유 ID 코드는 내부 value로 연동되고 사용자 화면엔 매장·테마명으로 표시) -->
-  <div id="logModal" onclick="if(event.target===this) closeModal('logModal')" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 sm:p-4">
+  <div id="logModal" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-4 sm:p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90dvh] overflow-y-auto">
       <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
         <h3 id="logModalTitle" class="font-bold text-base sm:text-lg">플레이 기록 추가</h3>
@@ -687,7 +687,7 @@
   </div>
 
   <!-- MODAL B: 새 정보 추가/수정 모달 (1. 고유 ID 창 미노출 · 6~8. 지역/세부지역/장르 반영) -->
-  <div id="themeModal" onclick="if(event.target===this) closeModal('themeModal')" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 sm:p-4">
+  <div id="themeModal" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-2xl p-4 sm:p-6 space-y-4 mx-auto shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90dvh] overflow-y-auto">
       <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
         <h3 id="themeModalTitle" class="font-bold text-base sm:text-lg">새 정보 추가</h3>
@@ -838,7 +838,7 @@
   </div>
 
   <!-- MODAL C: 아이디어 등록/수정 모달 -->
-  <div id="ideaModal" onclick="if(event.target===this) closeModal('ideaModal')" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 sm:p-4">
+  <div id="ideaModal" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-4 sm:p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90dvh] overflow-y-auto">
       <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
         <h3 id="ideaModalTitle" class="font-bold text-base sm:text-lg">방탈출 아이디어 추가</h3>
@@ -904,7 +904,7 @@
   </div>
 
   <!-- MODAL D: 새 소식 등록/수정 모달 (이벤트, 신규, 폐업, 운영변경, 기타 구분) -->
-  <div id="newsModal" onclick="if(event.target===this) closeModal('newsModal')" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 sm:p-4">
+  <div id="newsModal" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-4 sm:p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90dvh] overflow-y-auto">
       <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
         <h3 id="newsModalTitle" class="font-bold text-base sm:text-lg">새 소식 등록</h3>
@@ -4033,7 +4033,7 @@
           value: item.fear != null ? formatIntLevel(item.fear) : null,
           colorCls: getFearColorClass(item.fear),
           hoverTitle: `코방 공포도: ${masterFearText}`,
-          eqHtml: item.fear != null ? renderEqualizerBar(item.fear, 'bg-red-500 dark:bg-red-400') : ''
+          eqHtml: item.fear != null ? renderEqualizerBar(Number(item.fear) * 2, 'bg-red-500 dark:bg-red-400') : ''
         },
 
         {
