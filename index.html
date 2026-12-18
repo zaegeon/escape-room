@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="format-detection" content="telephone=no" />
   <title>esc-room-zaegeon · 방탈출 통계 & 리뷰 아카이브</title>
+  <!-- ESC 파비콘 설정: 업로드한 이미지 파일을 프로젝트 루트에 favicon.png로 저장해 사용 -->
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./favicon.png" />
   <link rel="shortcut icon" href="./favicon.png" />
@@ -91,6 +92,16 @@
       -webkit-line-clamp: 5;
       -webkit-box-orient: vertical;
       overflow: hidden;
+    }
+    .closed-theme-shade {
+      background-color: #808080 !important;
+      color: #ffffff !important;
+    }
+    .closed-theme-shade td,
+    .closed-theme-shade p,
+    .closed-theme-shade h3,
+    .closed-theme-shade span.closed-inherit-text {
+      color: #ffffff !important;
     }
   </style>
 </head>
@@ -1002,7 +1013,7 @@
     const REGION_LIST = ['서울', '경기', '인천', '충청', '전라', '경상', '강원', '제주'];
 
     // 8. 장르 분류값 (기존 + 추가 요청: 공포, 스릴러, 미스터리, 문제방)
-    const BASE_GENRE_LIST = ['공포', '스릴러', '미스터리', '문제방', '감성', '추리', '판타지', 'SF', '코믹', '드라마', '액션', '잠입', '모험', '기타'];
+    const BASE_GENRE_LIST = ['공포', '스릴러', '미스터리', '문제방', '감성', '추리', '판타지', 'SF', '코믹', '드라마', '액션', '잠입', '모험', '이머시브', '기타'];
     const MULTI_SELECT_GENRES = BASE_GENRE_LIST.filter(g => g !== '기타');
 
     function parseThemeGenres(raw) {
@@ -1684,7 +1695,13 @@
     }
 
     function isThemeClosed(theme) {
-      return !!(theme && theme.closed_date && String(theme.closed_date).trim() !== '');
+      if (!theme || !theme.closed_date) return false;
+      const d = String(theme.closed_date).trim().slice(0, 10);
+      if (!d) return false;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+        return d <= getLocalTodayStr();
+      }
+      return true;
     }
 
     function getThemeByCode(code) {
@@ -2178,12 +2195,12 @@
           const orderNum = idx + 1;
           const closed = isThemeClosed(t);
           const hasLog = hasPlayLogForTheme(t);
-          const cardBgCls = hasLog
-            ? 'bg-rose-50/75 dark:bg-rose-950/35'
-            : 'bg-white dark:bg-slate-900';
-          const cardBorderCls = hasLog
-            ? 'border-rose-300 dark:border-rose-800/80'
-            : (closed ? 'border-rose-200 dark:border-rose-900/70' : 'border-slate-200 dark:border-slate-800');
+          const cardBgCls = closed
+            ? 'closed-theme-shade'
+            : (hasLog ? 'bg-rose-50/75 dark:bg-rose-950/35' : 'bg-white dark:bg-slate-900');
+          const cardBorderCls = closed
+            ? 'border-[#808080]'
+            : (hasLog ? 'border-rose-300 dark:border-rose-800/80' : 'border-slate-200 dark:border-slate-800');
           const posterHtml = t.poster_url
             ? `<img src="${t.poster_url}" alt="${t.theme_name}" onclick="openThemeInfoModal('${t.id}')" class="w-full h-52 object-cover bg-slate-100 dark:bg-slate-800 cursor-pointer hover:opacity-95 transition ${closed ? 'grayscale opacity-75' : ''}" />`
             : `<div onclick="openThemeInfoModal('${t.id}')" class="w-full h-40 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 flex flex-col items-center justify-center text-slate-400 gap-1 cursor-pointer hover:opacity-95 transition"><i class="fa-solid fa-image text-xl"></i><span class="text-sm">포스터 보기</span></div>`;
@@ -2233,10 +2250,13 @@
         }
         tbody.innerHTML = list.map((t, idx) => {
           const orderNum = idx + 1;
+          const closed = isThemeClosed(t);
           const hasLog = hasPlayLogForTheme(t);
-          const rowCls = hasLog
-            ? 'bg-rose-50/80 dark:bg-rose-950/35 hover:bg-rose-100/70 dark:hover:bg-rose-900/45'
-            : 'hover:bg-slate-50 dark:hover:bg-slate-800/50';
+          const rowCls = closed
+            ? 'closed-theme-shade hover:brightness-95'
+            : (hasLog
+                ? 'bg-rose-50/80 dark:bg-rose-950/35 hover:bg-rose-100/70 dark:hover:bg-rose-900/45'
+                : 'hover:bg-slate-50 dark:hover:bg-slate-800/50');
           return `
             <tr class="${rowCls} transition">
               <td class="py-2.5 px-3 font-bold whitespace-nowrap">${orderNum}</td>
@@ -2485,8 +2505,9 @@
                </div>`
             : '';
 
+          const logClosedCls = item._isClosed ? 'closed-theme-shade border-[#808080]' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800';
           return `
-            <article onclick="openCombinedDetailModal('${item.id}')" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm hover:border-blue-300 transition overflow-hidden flex flex-col justify-between cursor-pointer">
+            <article onclick="openCombinedDetailModal('${item.id}')" class="${logClosedCls} rounded-2xl border shadow-sm hover:border-blue-300 transition overflow-hidden flex flex-col justify-between cursor-pointer">
               <div>
                 ${posterHtml}
                 <div class="p-4 space-y-2">
@@ -2529,8 +2550,11 @@
         tbody.innerHTML = list.map((item) => {
           const playNum = item._displayPlayNo;
           const satStr = formatSatisfaction100(item.satisfaction) ?? '-';
+          const rowCls = item._isClosed
+            ? 'closed-theme-shade hover:brightness-95 cursor-pointer transition'
+            : 'hover:bg-blue-50/50 dark:hover:bg-slate-800/50 cursor-pointer transition';
           return `
-            <tr onclick="openCombinedDetailModal('${item.id}')" class="hover:bg-blue-50/50 dark:hover:bg-slate-800/50 cursor-pointer transition">
+            <tr onclick="openCombinedDetailModal('${item.id}')" class="${rowCls}">
               <td class="py-2.5 px-3 font-bold whitespace-nowrap">${playNum}</td>
               <td class="py-2.5 px-3 whitespace-nowrap">${escapeAttr(item._store || '-')}</td>
               <td class="py-2.5 px-3 font-bold whitespace-nowrap">${escapeAttr(item._theme || '-')}</td>
