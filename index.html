@@ -4030,7 +4030,7 @@
         },
         {
           label: '👻 공포도',
-          value: item.fear != null ? formatIntLevel(item.fear) : null,
+          value: item.fear != null ? String(Number(item.fear)) : null,
           colorCls: getFearColorClass(item.fear),
           hoverTitle: `코방 공포도: ${masterFearText}`,
           eqHtml: item.fear != null ? renderEqualizerBar(Number(item.fear) * 2, 'bg-red-500 dark:bg-red-400') : ''
