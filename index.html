@@ -1720,13 +1720,10 @@
     function getThemeAvgRating(theme) {
       if (!theme) return null;
       const direct = Number(theme.rating);
-      if (!isNaN(direct) && direct > 0) return direct;
-      if (theme.theme_code === null || theme.theme_code === undefined) return null;
-      const key = String(theme.theme_code).trim();
-      const matched = allLogs.filter(l => String(l.theme_code ?? '').trim() === key);
-      const nums = matched.map(l => Number(l.satisfaction)).filter(n => !isNaN(n) && n > 0);
-      if (nums.length === 0) return null;
-      return nums.reduce((a, b) => a + b, 0) / nums.length;
+      if (theme.rating !== null && theme.rating !== undefined && String(theme.rating).trim() !== '' && !isNaN(direct) && direct > 0) {
+        return direct;
+      }
+      return null;
     }
 
     function getThemeAvgDifficulty(theme) {
