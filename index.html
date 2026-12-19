@@ -220,7 +220,8 @@
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div class="flex-1 relative min-w-0">
             <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="themeSearchKeyword" oninput="renderThemesTab()" placeholder="테마명, 매장, 지역, 세부지역 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm sm:text-base focus:outline-none focus:border-blue-500" />
+            <input type="text" id="themeSearchKeyword" oninput="toggleSearchClearBtn('themeSearchKeyword'); renderThemesTab()" placeholder="테마명, 매장, 지역, 세부지역 검색..." class="w-full pl-9 pr-9 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm sm:text-base focus:outline-none focus:border-blue-500" />
+            <button type="button" id="themeSearchKeywordClear" onclick="clearSearchInput('themeSearchKeyword')" title="검색어 삭제" aria-label="검색어 삭제" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition"><i class="fa-solid fa-xmark text-xs"></i></button>
           </div>
 
           <div class="flex items-center gap-2 flex-wrap">
@@ -340,7 +341,8 @@
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div class="flex-1 relative min-w-0">
             <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="logSearchKeyword" oninput="renderLogsTab()" placeholder="테마명, 매장, 지역, 세부지역 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm sm:text-base focus:outline-none focus:border-blue-500" />
+            <input type="text" id="logSearchKeyword" oninput="toggleSearchClearBtn('logSearchKeyword'); renderLogsTab()" placeholder="테마명, 매장, 지역, 세부지역 검색..." class="w-full pl-9 pr-9 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm sm:text-base focus:outline-none focus:border-blue-500" />
+            <button type="button" id="logSearchKeywordClear" onclick="clearSearchInput('logSearchKeyword')" title="검색어 삭제" aria-label="검색어 삭제" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition"><i class="fa-solid fa-xmark text-xs"></i></button>
           </div>
 
           <div class="flex items-center gap-2 flex-wrap">
@@ -422,7 +424,8 @@
       <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="flex-1 relative min-w-0">
           <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-          <input type="text" id="ideaSearchKeyword" oninput="renderIdeasTab()" placeholder="아이디어 제목, 콘셉트/장치, 메모 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm sm:text-base focus:outline-none focus:border-blue-500" />
+          <input type="text" id="ideaSearchKeyword" oninput="toggleSearchClearBtn('ideaSearchKeyword'); renderIdeasTab()" placeholder="아이디어 제목, 콘셉트/장치, 메모 검색..." class="w-full pl-9 pr-9 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm sm:text-base focus:outline-none focus:border-blue-500" />
+          <button type="button" id="ideaSearchKeywordClear" onclick="clearSearchInput('ideaSearchKeyword')" title="검색어 삭제" aria-label="검색어 삭제" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition"><i class="fa-solid fa-xmark text-xs"></i></button>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
           <select id="ideaFilterTag" onchange="renderIdeasTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold bg-slate-50 dark:bg-slate-800">
@@ -472,7 +475,8 @@
 
           <div class="relative min-w-[220px] flex-1 sm:flex-initial">
             <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm absolute left-3 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="newsSearchKeyword" oninput="onNewsSearchInput()" placeholder="테마명, 매장, 지역, 세부지역, 제목, 본문 검색..." class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm sm:text-base focus:outline-none focus:border-blue-500" />
+            <input type="text" id="newsSearchKeyword" oninput="toggleSearchClearBtn('newsSearchKeyword'); onNewsSearchInput()" placeholder="테마명, 매장, 지역, 세부지역, 제목, 본문 검색..." class="w-full pl-8 pr-8 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm sm:text-base focus:outline-none focus:border-blue-500" />
+            <button type="button" id="newsSearchKeywordClear" onclick="clearSearchInput('newsSearchKeyword')" title="검색어 삭제" aria-label="검색어 삭제" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition"><i class="fa-solid fa-xmark text-xs"></i></button>
           </div>
         </div>
 
@@ -4521,6 +4525,26 @@
       }
     }
 
+
+    function toggleSearchClearBtn(inputId) {
+      const input = document.getElementById(inputId);
+      const btn = document.getElementById(inputId + 'Clear');
+      if (!input || !btn) return;
+      btn.classList.toggle('hidden', !input.value);
+    }
+
+    function clearSearchInput(inputId) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      input.value = '';
+      toggleSearchClearBtn(inputId);
+      if (inputId === 'themeSearchKeyword') renderThemesTab();
+      else if (inputId === 'logSearchKeyword') renderLogsTab();
+      else if (inputId === 'ideaSearchKeyword') renderIdeasTab();
+      else if (inputId === 'newsSearchKeyword') onNewsSearchInput();
+      input.focus();
+    }
+
     function openThemeInfoModal(rowId) {
       const t = allThemes.find(item => String(item.id) === String(rowId));
       if (!t) return;
@@ -4639,8 +4663,8 @@
                 <span class="text-sm font-bold">${escapeAttr(t.open_date || '-')}</span>
               </div>
               <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/60 dark:border-slate-700/60">
-                <span class="text-sm font-semibold text-slate-400 shrink-0">예약일자</span>
-                <span class="text-sm font-bold text-right break-words">${escapeAttr(t.booking_date || '-')}</span>
+                <span class="text-sm font-semibold text-slate-400 shrink-0">${isThemeClosed(t) ? '폐업일자' : '예약일자'}</span>
+                <span class="text-sm font-bold text-right break-words">${escapeAttr(isThemeClosed(t) ? (t.closed_date || '-') : (t.booking_date || '-'))}</span>
               </div>
             </div>
           </div>
