@@ -220,7 +220,7 @@
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div class="flex-1 relative min-w-0">
             <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="themeSearchKeyword" oninput="renderThemesTab()" placeholder="지역, 세부지역, 매장, 테마명, 장르, 가격 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm sm:text-base focus:outline-none focus:border-blue-500" />
+            <input type="text" id="themeSearchKeyword" oninput="renderThemesTab()" placeholder="테마명, 매장, 지역, 세부지역 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm sm:text-base focus:outline-none focus:border-blue-500" />
           </div>
 
           <div class="flex items-center gap-2 flex-wrap">
@@ -340,7 +340,7 @@
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div class="flex-1 relative min-w-0">
             <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="logSearchKeyword" oninput="renderLogsTab()" placeholder="매장, 테마명, 지역, 세부지역, 장르, 한줄평 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm sm:text-base focus:outline-none focus:border-blue-500" />
+            <input type="text" id="logSearchKeyword" oninput="renderLogsTab()" placeholder="테마명, 매장, 지역, 세부지역 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm sm:text-base focus:outline-none focus:border-blue-500" />
           </div>
 
           <div class="flex items-center gap-2 flex-wrap">
@@ -472,7 +472,7 @@
 
           <div class="relative min-w-[220px] flex-1 sm:flex-initial">
             <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm absolute left-3 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="newsSearchKeyword" oninput="onNewsSearchInput()" placeholder="세부지역, 매장명, 테마명, 제목 검색..." class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm sm:text-base focus:outline-none focus:border-blue-500" />
+            <input type="text" id="newsSearchKeyword" oninput="onNewsSearchInput()" placeholder="테마명, 매장, 지역, 세부지역, 제목, 본문 검색..." class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm sm:text-base focus:outline-none focus:border-blue-500" />
           </div>
         </div>
 
@@ -2139,7 +2139,7 @@
         if (gen && gen !== 'ALL' && !parseThemeGenres(t.genre).includes(gen)) return false;
         if (!matchesFearFilter(t._avgFear, fearFilter)) return false;
         if (kw) {
-          const hay = [t.region, t.sub_region, t.store_name, t.theme_name, t.genre, t.price_info, t.open_date, t.closed_date].join(' ').toLowerCase();
+          const hay = [t.theme_name, t.store_name, t.region, t.sub_region].join(' ').toLowerCase();
           if (!hay.includes(kw)) return false;
         }
         return true;
@@ -2401,10 +2401,7 @@
         if (gen && gen !== 'ALL' && !parseThemeGenres(item._genre).includes(gen)) return false;
         if (!matchesFearFilter(item.fear, fearFilter)) return false;
         if (kw) {
-          const hay = [
-            item._store, item._theme, item._region, item._sub_region, item._genre,
-            item.one_line_review, item.recommended_headcount
-          ].join(' ').toLowerCase();
+          const hay = [item._theme, item._store, item._region, item._sub_region].join(' ').toLowerCase();
           if (!hay.includes(kw)) return false;
         }
         return true;
@@ -3311,10 +3308,7 @@
           }
 
           if (kw) {
-            const hay = [
-              item._effectiveCategory, item._normPrefix, item._subRegion, item.store_name, item.theme_name,
-              item._displayTitle, item.content, item._regDate, item._scheduleText
-            ].join(' ').toLowerCase();
+            const hay = [item.theme_name, item.store_name, item.region, item._subRegion, item._displayTitle, item.content].join(' ').toLowerCase();
             if (!hay.includes(kw)) return false;
           }
           return true;
