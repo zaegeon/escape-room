@@ -3985,7 +3985,7 @@
 
       const masterDiffRaw = resolvedMaster?.difficulty;
       const masterDiffText = (masterDiffRaw !== null && masterDiffRaw !== undefined && String(masterDiffRaw).trim() !== '' && !isNaN(Number(masterDiffRaw)))
-        ? String(Number(masterDiffRaw) * 2)
+        ? String(Number(masterDiffRaw))
         : '-';
 
       const masterFearRaw = resolvedMaster?.fear;
