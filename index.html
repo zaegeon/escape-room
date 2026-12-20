@@ -4933,6 +4933,8 @@
           };
 
           for (const row of rows) {
+            const regionVal = strOrNull(row['지역']);
+            const subRegionVal = strOrNull(row['세부지역']);
             const storeName = strOrNull(row['매장'] ?? row['매장명']);
             const themeName = strOrNull(row['테마명']);
             if (!storeName || !themeName) {
@@ -4940,9 +4942,9 @@
               continue;
             }
 
-            const key = `${storeName.trim().toLowerCase()}-${themeName.trim().toLowerCase()}`;
+            const key = `${(regionVal || '').trim().toLowerCase()}-${storeName.trim().toLowerCase()}-${themeName.trim().toLowerCase()}`;
             const target = allThemes.find(t =>
-              `${String(t.store_name || '').trim().toLowerCase()}-${String(t.theme_name || '').trim().toLowerCase()}` === key
+              `${String(t.region || '').trim().toLowerCase()}-${String(t.store_name || '').trim().toLowerCase()}-${String(t.theme_name || '').trim().toLowerCase()}` === key
             );
 
             const rRaw = numOrNull(row['평점']);
@@ -4950,17 +4952,17 @@
             const fRaw = numOrNull(row['공포도']);
 
             if (target) {
-              const updatePayload = {};
+              const updatePayload = {
+                region: regionVal,
+                sub_region: subRegionVal,
+                store_name: storeName,
+                theme_name: themeName
+              };
               if (rRaw !== null) updatePayload.rating = clamp0To10(rRaw);
               if (dRaw !== null) updatePayload.difficulty = clamp0To10(dRaw);
               if (fRaw !== null) updatePayload.fear = clamp0To10(fRaw);
-
-              if (Object.keys(updatePayload).length === 0) {
-                skippedCount++;
-                continue;
-              }
-
               updatePayload.updated_at = new Date().toISOString();
+
               const { error } = await sbClient
                 .from(THEMES_TABLE)
                 .update(updatePayload)
@@ -4976,14 +4978,13 @@
                   rec[col] = strOrNull(row[k]);
                 }
               });
+              rec.region = regionVal;
+              rec.sub_region = subRegionVal;
               rec.store_name = storeName;
               rec.theme_name = themeName;
-              if (rRaw !== null) rec.rating = clamp0To10(rRaw);
-              else rec.rating = null;
-              if (dRaw !== null) rec.difficulty = clamp0To10(dRaw);
-              else rec.difficulty = null;
-              if (fRaw !== null) rec.fear = clamp0To10(fRaw);
-              else rec.fear = null;
+              rec.rating = rRaw !== null ? clamp0To10(rRaw) : null;
+              rec.difficulty = dRaw !== null ? clamp0To10(dRaw) : null;
+              rec.fear = fRaw !== null ? clamp0To10(fRaw) : null;
               rec.is_closed = !!rec.closed_date;
               insertRecords.push(rec);
             }
