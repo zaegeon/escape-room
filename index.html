@@ -1802,18 +1802,33 @@
       }
     }
 
+    async function fetchAllRowsPaged(tableName, orderCol = 'id', ascending = true, pageSize = 1000) {
+      const allRows = [];
+      let from = 0;
+      while (true) {
+        const { data, error } = await sbClient
+          .from(tableName)
+          .select('*')
+          .order(orderCol, { ascending })
+          .range(from, from + pageSize - 1);
+        if (error) throw error;
+        const batch = Array.isArray(data) ? data : [];
+        allRows.push(...batch);
+        if (batch.length < pageSize) break;
+        from += pageSize;
+      }
+      return allRows;
+    }
+
     async function loadAllData() {
       try {
-        const [themesRes, logsRes] = await Promise.all([
-          sbClient.from(THEMES_TABLE).select('*').order('theme_code', { ascending: true }),
-          sbClient.from(LOGS_TABLE).select('*').order('created_at', { ascending: false })
+        const [themesData, logsData] = await Promise.all([
+          fetchAllRowsPaged(THEMES_TABLE, 'theme_code', true, 1000),
+          fetchAllRowsPaged(LOGS_TABLE, 'created_at', false, 1000)
         ]);
 
-        if (themesRes.error) throw themesRes.error;
-        if (logsRes.error) throw logsRes.error;
-
-        allThemes = Array.isArray(themesRes.data) ? themesRes.data : [];
-        allLogs = Array.isArray(logsRes.data) ? logsRes.data : [];
+        allThemes = themesData;
+        allLogs = logsData;
         setDbStatus('ok', 'SQL DB 연결됨');
       } catch (err) {
         console.error('DB 조회 실패:', err);
@@ -4991,7 +5006,12 @@
           }
 
           if (insertRecords.length > 0) {
-            const { error } = await sbClient.from(THEMES_TABLE).insert(insertRecords);
+            const chunkSize = 400;
+            for (let ci = 0; ci < insertRecords.length; ci += chunkSize) {
+              const chunk = insertRecords.slice(ci, ci + chunkSize);
+              const { error } = await sbClient.from(THEMES_TABLE).insert(chunk);
+              if (error) throw error;
+            }
             if (error) throw error;
           }
 
