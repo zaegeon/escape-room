@@ -3990,7 +3990,7 @@
 
       const masterFearRaw = resolvedMaster?.fear;
       const masterFearText = (masterFearRaw !== null && masterFearRaw !== undefined && String(masterFearRaw).trim() !== '' && !isNaN(Number(masterFearRaw)))
-        ? formatIntLevel(masterFearRaw)
+        ? String(Number(masterFearRaw) * 2)
         : '-';
 
       // 2. 순서 조정:
