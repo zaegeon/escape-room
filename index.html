@@ -4923,31 +4923,84 @@
         }
 
         if (activeMainTab === 'themes') {
-          const themeRecords = [];
+          let updatedCount = 0;
+          const insertRecords = [];
+          let skippedCount = 0;
+
+          const clamp0To10 = (v) => {
+            if (v === null || v === undefined) return null;
+            return Math.max(0, Math.min(10, Number(v)));
+          };
+
           for (const row of rows) {
-            const rec = { updated_at: new Date().toISOString() };
-            Object.entries(THEME_EXCEL_MAP).forEach(([k, col]) => {
-              if (['open_date', 'closed_date', 'booking_date'].includes(col)) {
-                rec[col] = normalizeExcelDate(row[k]);
-              } else {
-                rec[col] = strOrNull(row[k]);
+            const storeName = strOrNull(row['매장'] ?? row['매장명']);
+            const themeName = strOrNull(row['테마명']);
+            if (!storeName || !themeName) {
+              skippedCount++;
+              continue;
+            }
+
+            const key = `${storeName.trim().toLowerCase()}-${themeName.trim().toLowerCase()}`;
+            const target = allThemes.find(t =>
+              `${String(t.store_name || '').trim().toLowerCase()}-${String(t.theme_name || '').trim().toLowerCase()}` === key
+            );
+
+            const rRaw = numOrNull(row['평점']);
+            const dRaw = numOrNull(row['난이도']);
+            const fRaw = numOrNull(row['공포도']);
+
+            if (target) {
+              const updatePayload = {};
+              if (rRaw !== null) updatePayload.rating = clamp0To10(rRaw);
+              if (dRaw !== null) updatePayload.difficulty = clamp0To10(dRaw);
+              if (fRaw !== null) updatePayload.fear = clamp0To10(fRaw);
+
+              if (Object.keys(updatePayload).length === 0) {
+                skippedCount++;
+                continue;
               }
-            });
-            rec.is_closed = !!rec.closed_date;
-            if (!rec.store_name || !rec.theme_name) continue;
-            themeRecords.push(rec);
+
+              updatePayload.updated_at = new Date().toISOString();
+              const { error } = await sbClient
+                .from(THEMES_TABLE)
+                .update(updatePayload)
+                .eq('id', target.id);
+              if (error) throw error;
+              updatedCount++;
+            } else {
+              const rec = { updated_at: new Date().toISOString() };
+              Object.entries(THEME_EXCEL_MAP).forEach(([k, col]) => {
+                if (['open_date', 'closed_date', 'booking_date'].includes(col)) {
+                  rec[col] = normalizeExcelDate(row[k]);
+                } else {
+                  rec[col] = strOrNull(row[k]);
+                }
+              });
+              rec.store_name = storeName;
+              rec.theme_name = themeName;
+              if (rRaw !== null) rec.rating = clamp0To10(rRaw);
+              else rec.rating = null;
+              if (dRaw !== null) rec.difficulty = clamp0To10(dRaw);
+              else rec.difficulty = null;
+              if (fRaw !== null) rec.fear = clamp0To10(fRaw);
+              else rec.fear = null;
+              rec.is_closed = !!rec.closed_date;
+              insertRecords.push(rec);
+            }
           }
 
-          if (themeRecords.length === 0) {
+          if (insertRecords.length > 0) {
+            const { error } = await sbClient.from(THEMES_TABLE).insert(insertRecords);
+            if (error) throw error;
+          }
+
+          if (updatedCount === 0 && insertRecords.length === 0) {
             statusText.textContent = "'매장'과 '테마명'이 포함된 유효한 행이 없습니다.";
             return;
           }
 
-          const { error } = await sbClient.from(THEMES_TABLE).insert(themeRecords);
-          if (error) throw error;
-
-          statusText.textContent = `정보 ${themeRecords.length}건이 업로드되었습니다.`;
-          showToast(`정보 ${themeRecords.length}건 업로드 완료`);
+          statusText.textContent = `매칭 업데이트 ${updatedCount}건 · 신규 등록 ${insertRecords.length}건 (제외 ${skippedCount}건)`;
+          showToast(`업데이트 ${updatedCount}건, 신규 등록 ${insertRecords.length}건 완료`);
         } else {
           const logRecords = [];
           for (const row of rows) {
