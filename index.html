@@ -1540,7 +1540,7 @@
 
       updateAdminToolbarLabels();
       if (tab === 'themes') renderThemesTab();
-      else if (tab === 'logs') renderLogsTab();
+      else if (tab === 'logs') { renderStatistics(); renderLogsTab(); }
       else if (tab === 'ideas') {
         renderIdeasTab();
         Promise.all([
@@ -1628,10 +1628,10 @@
       document.getElementById('adminAuthBtnLabel').textContent = loggedIn ? '관리자 로그아웃' : '관리자 로그인';
 
       syncIdeasLockUI();
-      renderThemesTab();
-      renderLogsTab();
-      renderIdeasTab();
-      renderNewsTab();
+      if (activeMainTab === 'themes') renderThemesTab();
+      else if (activeMainTab === 'logs') { renderStatistics(); renderLogsTab(); }
+      else if (activeMainTab === 'ideas') renderIdeasTab();
+      else if (activeMainTab === 'news') renderNewsTab();
     }
 
     function openAdminAuthOrLogout() {
@@ -1678,19 +1678,40 @@
     // =========================================================
     // 데이터 로드 및 헬퍼
     // =========================================================
-    function hasPlayLogForTheme(theme) {
-      if (!theme) return false;
-      const codeKey = theme.theme_code !== null && theme.theme_code !== undefined ? String(theme.theme_code).trim() : '';
-      const sKey = String(theme.store_name || '').trim().toLowerCase();
-      const tKey = String(theme.theme_name || '').trim().toLowerCase();
-      return allLogs.some(l => {
-        if (codeKey && l.theme_code !== null && l.theme_code !== undefined && String(l.theme_code).trim() === codeKey) {
-          return true;
+    let playLogCodeSet = new Set();
+    let playLogNameSet = new Set();
+    let playLogThemeOnlySet = new Set();
+
+    function rebuildPlayLogIndex() {
+      playLogCodeSet = new Set();
+      playLogNameSet = new Set();
+      playLogThemeOnlySet = new Set();
+      for (let i = 0; i < allLogs.length; i++) {
+        const l = allLogs[i];
+        if (l.theme_code !== null && l.theme_code !== undefined) {
+          const ck = String(l.theme_code).trim();
+          if (ck) playLogCodeSet.add(ck);
         }
         const ls = String(l.store_name || '').trim().toLowerCase();
         const lt = String(l.theme_name || '').trim().toLowerCase();
-        return !!(tKey && lt === tKey && (!sKey || ls === sKey));
-      });
+        if (lt) {
+          playLogThemeOnlySet.add(lt);
+          if (ls) playLogNameSet.add(`${ls}::${lt}`);
+        }
+      }
+    }
+
+    function hasPlayLogForTheme(theme) {
+      if (!theme) return false;
+      if (theme.theme_code !== null && theme.theme_code !== undefined) {
+        const codeKey = String(theme.theme_code).trim();
+        if (codeKey && playLogCodeSet.has(codeKey)) return true;
+      }
+      const sKey = String(theme.store_name || '').trim().toLowerCase();
+      const tKey = String(theme.theme_name || '').trim().toLowerCase();
+      if (!tKey) return false;
+      if (!sKey) return playLogThemeOnlySet.has(tKey);
+      return playLogNameSet.has(`${sKey}::${tKey}`);
     }
 
     function openPlayLogsForTheme(rowId) {
@@ -1846,12 +1867,18 @@
       document.getElementById('newsTabCountBadge').textContent = allNews.length;
       syncIdeasLockUI();
 
+      rebuildPlayLogIndex();
       populateFilterDropdowns();
-      renderStatistics();
-      renderThemesTab();
-      renderLogsTab();
-      renderIdeasTab();
-      renderNewsTab();
+      if (activeMainTab === 'themes') {
+        renderThemesTab();
+      } else if (activeMainTab === 'logs') {
+        renderStatistics();
+        renderLogsTab();
+      } else if (activeMainTab === 'ideas') {
+        renderIdeasTab();
+      } else if (activeMainTab === 'news') {
+        renderNewsTab();
+      }
     }
 
     // 6~8. 지역, 세부지역, 장르 드롭다운 초기화 (디폴트 레이블: 상태/지역/세부지역/장르, 목록 최상단: 전체)
