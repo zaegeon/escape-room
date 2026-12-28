@@ -399,6 +399,18 @@
           </div>
         </div>
 
+        <!-- 만족도 등급(인생테마/꽃길/풀꽃길/풀길/흙풀길/흙?길/흙길) 필터 버튼 -->
+        <div id="logTierFilterBar" class="flex items-center gap-1.5 flex-wrap pt-2 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" onclick="setLogTierFilter('ALL')" id="logTierBtn-ALL" class="px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 dark:bg-blue-600 text-white transition">전체</button>
+          <button type="button" onclick="setLogTierFilter('인생테마')" id="logTierBtn-인생테마" class="px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800 transition">😍인생테마</button>
+          <button type="button" onclick="setLogTierFilter('꽃길')" id="logTierBtn-꽃길" class="px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold bg-pink-50 text-pink-800 border border-pink-200 dark:bg-pink-950/60 dark:text-pink-200 dark:border-pink-800 transition">🌸꽃길</button>
+          <button type="button" onclick="setLogTierFilter('풀꽃길')" id="logTierBtn-풀꽃길" class="px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800 transition">🏵️풀꽃길</button>
+          <button type="button" onclick="setLogTierFilter('풀길')" id="logTierBtn-풀길" class="px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800 transition">🌿풀길</button>
+          <button type="button" onclick="setLogTierFilter('흙풀길')" id="logTierBtn-흙풀길" class="px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold bg-lime-50 text-lime-800 border border-lime-200 dark:bg-lime-950/60 dark:text-lime-200 dark:border-lime-800 transition">🟩흙풀길</button>
+          <button type="button" onclick="setLogTierFilter('흙?길')" id="logTierBtn-흙?길" class="px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold bg-orange-50 text-orange-800 border border-orange-200 dark:bg-orange-950/60 dark:text-orange-200 dark:border-orange-800 transition">🤔흙?길</button>
+          <button type="button" onclick="setLogTierFilter('흙길')" id="logTierBtn-흙길" class="px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold bg-stone-100 text-stone-800 border border-stone-300 dark:bg-stone-800 dark:text-stone-200 dark:border-stone-700 transition">💩흙길</button>
+        </div>
+
         <div class="flex items-center justify-between text-sm text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800">
           <span>플레이 기록: <strong id="filteredLogsCount" class="text-slate-800 dark:text-slate-200">0</strong>건</span>
 
@@ -1171,6 +1183,7 @@
     let logViewMode = 'table';
     let themeViewMode = 'table';
     let newsPrefixFilter = '전체_진행중';
+    let logTierFilter = 'ALL';
     let isAdminLoggedIn = false;
     let currentAdminEmail = '';
     let pendingPosterFile = null;
@@ -2337,6 +2350,43 @@
       renderLogsTab();
     }
 
+    function getLogTierKey(satisfactionVal) {
+      if (satisfactionVal === null || satisfactionVal === undefined || satisfactionVal === '' || isNaN(Number(satisfactionVal))) return '';
+      const raw = Number(satisfactionVal);
+      const s = raw <= 10 ? raw * 10 : raw;
+      if (s > 95) return '인생테마';
+      if (s > 90) return '꽃길';
+      if (s > 80) return '풀꽃길';
+      if (s > 70) return '풀길';
+      if (s > 60) return '흙풀길';
+      if (s > 50) return '흙?길';
+      return '흙길';
+    }
+
+    function setLogTierFilter(tier) {
+      logTierFilter = tier;
+      const styles = {
+        'ALL': 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700',
+        '인생테마': 'bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800',
+        '꽃길': 'bg-pink-50 text-pink-800 border border-pink-200 dark:bg-pink-950/60 dark:text-pink-200 dark:border-pink-800',
+        '풀꽃길': 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800',
+        '풀길': 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800',
+        '흙풀길': 'bg-lime-50 text-lime-800 border border-lime-200 dark:bg-lime-950/60 dark:text-lime-200 dark:border-lime-800',
+        '흙?길': 'bg-orange-50 text-orange-800 border border-orange-200 dark:bg-orange-950/60 dark:text-orange-200 dark:border-orange-800',
+        '흙길': 'bg-stone-100 text-stone-800 border border-stone-300 dark:bg-stone-800 dark:text-stone-200 dark:border-stone-700'
+      };
+      Object.keys(styles).forEach(k => {
+        const btn = document.getElementById(`logTierBtn-${k}`);
+        if (!btn) return;
+        if (k === tier) {
+          btn.className = 'px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 dark:bg-blue-600 text-white border border-transparent transition';
+        } else {
+          btn.className = `px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold ${styles[k]} transition`;
+        }
+      });
+      renderLogsTab();
+    }
+
     function resetLogFilters() {
       document.getElementById('logSearchKeyword').value = '';
       document.getElementById('logFilterRegion').value = '';
@@ -2348,7 +2398,7 @@
       logTableSortCol = 'play_no';
       logTableSortDir = 'asc';
       syncSortDirButtons();
-      renderLogsTab();
+      setLogTierFilter('ALL');
     }
 
     function parseElapsedSeconds(raw) {
@@ -2449,6 +2499,7 @@
         if (subReg && subReg !== 'ALL' && item._sub_region !== subReg) return false;
         if (gen && gen !== 'ALL' && !parseThemeGenres(item._genre).includes(gen)) return false;
         if (!matchesFearFilter(item.fear, fearFilter)) return false;
+        if (logTierFilter && logTierFilter !== 'ALL' && getLogTierKey(item.satisfaction) !== logTierFilter) return false;
         if (kw) {
           const hay = [item._theme, item._store, item._region, item._sub_region].join(' ').toLowerCase();
           if (!hay.includes(kw)) return false;
