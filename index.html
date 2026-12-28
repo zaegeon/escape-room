@@ -1183,9 +1183,9 @@
 
     // 9. 정렬 방향 상태 ('desc' = 내림차순, 'asc' = 오름차순)
     let themeSortDir = 'desc';
-    let logSortDir = 'desc';
-    let logTableSortCol = null; // null이면 상단 정렬 필터 기준 사용
-    let logTableSortDir = 'desc';
+    let logSortDir = 'asc';
+    let logTableSortCol = 'play_no'; // 디폴트: [No.] 오름차순
+    let logTableSortDir = 'asc';
     let themeTableSortCol = null; // null이면 상단 정렬 필터 기준 사용
     let themeTableSortDir = 'desc';
 
@@ -2344,7 +2344,9 @@
       document.getElementById('logFilterGenre').value = '';
       document.getElementById('logFilterFear').value = '';
       document.getElementById('logSortField').value = 'rating';
-      logSortDir = 'desc';
+      logSortDir = 'asc';
+      logTableSortCol = 'play_no';
+      logTableSortDir = 'asc';
       syncSortDirButtons();
       renderLogsTab();
     }
