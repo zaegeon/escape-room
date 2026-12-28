@@ -227,9 +227,9 @@
           <div class="flex items-center gap-2 flex-wrap">
             <!-- 5. 영업 상태 필터: 기본 표기 '상태', 목록 최상단 '전체' -->
             <select id="themeFilterStatus" onchange="renderThemesTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold bg-slate-50 dark:bg-slate-800">
-              <option value="" selected hidden>상태</option>
+              <option value="" hidden>상태</option>
               <option value="all">전체</option>
-              <option value="active">영업중</option>
+              <option value="active" selected>영업중</option>
               <option value="closed">미운영</option>
             </select>
 
@@ -2091,7 +2091,7 @@
 
     function resetThemeFilters() {
       document.getElementById('themeSearchKeyword').value = '';
-      document.getElementById('themeFilterStatus').value = '';
+      document.getElementById('themeFilterStatus').value = 'active';
       document.getElementById('themeFilterRegion').value = '';
       updateSubRegionFilterOptions('theme', '');
       document.getElementById('themeFilterGenre').value = '';
@@ -2122,24 +2122,25 @@
       if (!thead) return;
 
       const columns = [
-        { key: null, label: 'No.', title: '순번' },
-        { key: null, label: '포스터', title: '포스터' },
-        { key: 'region', label: '지역', title: '지역' },
-        { key: 'sub_region', label: '세부지역', title: '세부지역' },
-        { key: 'store_name', label: '매장', title: '매장' },
-        { key: 'theme_name', label: '테마명', title: '테마명' },
-        { key: 'genre', label: '장르', title: '장르' },
-        { key: 'rating', label: '평점', title: '평점' },
-        { key: 'difficulty', label: '난이도', title: '난이도' },
-        { key: 'fear', label: '공포도', title: '공포도' },
-        { key: null, label: '관리', title: '관리' }
+        { key: null, label: 'No.', title: '순번', hideMobile: true },
+        { key: null, label: '포스터', title: '포스터', hideMobile: true },
+        { key: 'region', label: '지역', title: '지역', hideMobile: true },
+        { key: 'sub_region', label: '세부지역', title: '세부지역', hideMobile: true },
+        { key: 'store_name', label: '매장', title: '매장', hideMobile: false },
+        { key: 'theme_name', label: '테마명', title: '테마명', hideMobile: false },
+        { key: 'genre', label: '장르', title: '장르', hideMobile: true },
+        { key: 'rating', label: '평점', title: '평점', hideMobile: false },
+        { key: 'difficulty', label: '난이도', title: '난이도', hideMobile: false },
+        { key: 'fear', label: '공포도', title: '공포도', hideMobile: false },
+        { key: null, label: '관리', title: '관리', hideMobile: true }
       ];
 
       thead.innerHTML = `
         <tr>
           ${columns.map(c => {
+            const visCls = c.hideMobile ? 'hidden sm:table-cell' : '';
             if (!c.key) {
-              return `<th class="py-3 px-3 whitespace-nowrap bg-slate-50 dark:bg-slate-800">${escapeAttr(c.label)}</th>`;
+              return `<th class="${visCls} py-3 px-2 sm:px-3 whitespace-nowrap bg-slate-50 dark:bg-slate-800">${escapeAttr(c.label)}</th>`;
             }
             const isActive = themeTableSortCol === c.key;
             const iconCls = !isActive
@@ -2147,8 +2148,8 @@
               : (themeTableSortDir === 'asc' ? 'fa-solid fa-sort-up text-blue-600 dark:text-blue-400' : 'fa-solid fa-sort-down text-blue-600 dark:text-blue-400');
             const dirText = !isActive ? '정렬 전환 (내림차순/오름차순)' : (themeTableSortDir === 'asc' ? '현재 오름차순 (클릭 시 해제)' : '현재 내림차순 (클릭 시 오름차순)');
             return `
-              <th onclick="cycleThemeColumnSort('${c.key}');" class="py-3 px-3 whitespace-nowrap bg-slate-50 dark:bg-slate-800 cursor-pointer select-none hover:text-blue-600 dark:hover:text-blue-400 transition" title="${escapeAttr(c.title + ' · ' + dirText)}">
-                <div class="inline-flex items-center gap-1.5">
+              <th onclick="cycleThemeColumnSort('${c.key}');" class="${visCls} py-3 px-2 sm:px-3 whitespace-nowrap bg-slate-50 dark:bg-slate-800 cursor-pointer select-none hover:text-blue-600 dark:hover:text-blue-400 transition" title="${escapeAttr(c.title + ' · ' + dirText)}">
+                <div class="inline-flex items-center gap-1 sm:gap-1.5">
                   <span>${escapeAttr(c.label)}</span>
                   <i class="${iconCls} text-xs"></i>
                 </div>
@@ -2300,18 +2301,18 @@
                 ? 'bg-rose-50/80 dark:bg-rose-950/35 hover:bg-rose-100/70 dark:hover:bg-rose-900/45'
                 : 'hover:bg-slate-50 dark:hover:bg-slate-800/50');
           return `
-            <tr class="${rowCls} transition">
-              <td class="py-2.5 px-3 font-bold whitespace-nowrap">${orderNum}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap">${t.poster_url ? `<img src="${t.poster_url}" alt="포스터" onclick="openThemeInfoModal('${t.id}')" class="w-9 h-12 object-cover rounded border border-slate-200 dark:border-slate-700 cursor-pointer" />` : '-'}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap">${t.region || '-'}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap">${t.sub_region || '-'}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap font-medium max-w-[160px] truncate" data-hover-tip="${escapeAttr(t.store_name || '')}">${escapeAttr(t.store_name || '-')}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap font-bold cursor-pointer hover:text-blue-600 dark:hover:text-blue-400 max-w-[260px] truncate ${getTitleTableFitClass(t.theme_name)}" data-hover-tip="${escapeAttr(t.theme_name || '')}" onclick="openThemeInfoModal('${t.id}')">${escapeAttr(t.theme_name || '-')}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap">${escapeAttr(formatThemeGenresDisplay(t.genre))}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap font-semibold ${getRatingColorClass(t._avgRating)}">${t._avgRating != null ? t._avgRating.toFixed(2) : '-'}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap font-semibold ${getDifficultyColorClass(t._avgDifficulty)}">${t._avgDifficulty != null ? formatIntLevel(t._avgDifficulty) : '-'}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap font-semibold ${getFearColorClass(t._avgFear)}">${t._avgFear != null ? formatIntLevel(t._avgFear) : '-'}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap">${isAdminLoggedIn
+            <tr onclick="openThemeInfoModal('${t.id}')" class="${rowCls} cursor-pointer transition">
+              <td class="hidden sm:table-cell py-2.5 px-3 font-bold whitespace-nowrap">${orderNum}</td>
+              <td class="hidden sm:table-cell py-2.5 px-3 whitespace-nowrap">${t.poster_url ? `<img src="${t.poster_url}" alt="포스터" onclick="event.stopPropagation(); openThemeInfoModal('${t.id}')" class="w-9 h-12 object-cover rounded border border-slate-200 dark:border-slate-700 cursor-pointer" />` : '-'}</td>
+              <td class="hidden sm:table-cell py-2.5 px-3 whitespace-nowrap">${t.region || '-'}</td>
+              <td class="hidden sm:table-cell py-2.5 px-3 whitespace-nowrap">${t.sub_region || '-'}</td>
+              <td class="py-2.5 px-2 sm:px-3 whitespace-nowrap font-medium max-w-[110px] sm:max-w-[160px] truncate" data-hover-tip="${escapeAttr(t.store_name || '')}">${escapeAttr(t.store_name || '-')}</td>
+              <td class="py-2.5 px-2 sm:px-3 whitespace-nowrap font-bold hover:text-blue-600 dark:hover:text-blue-400 max-w-[140px] sm:max-w-[260px] truncate ${getTitleTableFitClass(t.theme_name)}" data-hover-tip="${escapeAttr(t.theme_name || '')}">${escapeAttr(t.theme_name || '-')}</td>
+              <td class="hidden sm:table-cell py-2.5 px-3 whitespace-nowrap">${escapeAttr(formatThemeGenresDisplay(t.genre))}</td>
+              <td class="py-2.5 px-2 sm:px-3 whitespace-nowrap font-semibold ${getRatingColorClass(t._avgRating)}">${t._avgRating != null ? t._avgRating.toFixed(2) : '-'}</td>
+              <td class="py-2.5 px-2 sm:px-3 whitespace-nowrap font-semibold ${getDifficultyColorClass(t._avgDifficulty)}">${t._avgDifficulty != null ? formatIntLevel(t._avgDifficulty) : '-'}</td>
+              <td class="py-2.5 px-2 sm:px-3 whitespace-nowrap font-semibold ${getFearColorClass(t._avgFear)}">${t._avgFear != null ? formatIntLevel(t._avgFear) : '-'}</td>
+              <td onclick="event.stopPropagation()" class="hidden sm:table-cell py-2.5 px-3 whitespace-nowrap">${isAdminLoggedIn
                 ? `<button type="button" onclick="openThemeModal('${t.id}')" class="text-blue-600 dark:text-blue-400 hover:underline font-semibold mr-2">수정</button><button type="button" onclick="deleteThemeMaster('${t.id}')" class="text-rose-600 dark:text-rose-400 hover:underline font-semibold">삭제</button>`
                 : '<span class="text-slate-400">열람전용</span>'}</td>
             </tr>
