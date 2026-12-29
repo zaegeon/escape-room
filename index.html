@@ -1734,15 +1734,42 @@
       return playLogNameSet.has(`${sKey}::${tKey}`);
     }
 
+    function findPlayLogForTheme(theme) {
+      if (!theme) return null;
+      if (theme.theme_code !== null && theme.theme_code !== undefined) {
+        const codeKey = String(theme.theme_code).trim();
+        if (codeKey) {
+          const byCode = allLogs.find(l => String(l.theme_code ?? '').trim() === codeKey);
+          if (byCode) return byCode;
+        }
+      }
+      const sKey = String(theme.store_name || '').trim().toLowerCase();
+      const tKey = String(theme.theme_name || '').trim().toLowerCase();
+      if (!tKey) return null;
+      if (sKey) {
+        const exact = allLogs.find(l =>
+          String(l.store_name || '').trim().toLowerCase() === sKey &&
+          String(l.theme_name || '').trim().toLowerCase() === tKey
+        );
+        if (exact) return exact;
+      }
+      return allLogs.find(l => String(l.theme_name || '').trim().toLowerCase() === tKey) || null;
+    }
+
     function openPlayLogsForTheme(rowId) {
       const t = allThemes.find(item => String(item.id) === String(rowId));
       if (!t) return;
+      const matchedLog = findPlayLogForTheme(t);
       closeModal('themeInfoModal');
       switchMainTab('logs');
       const searchInput = document.getElementById('logSearchKeyword');
       if (searchInput) {
         searchInput.value = t.theme_name || t.store_name || '';
+        toggleSearchClearBtn('logSearchKeyword');
         renderLogsTab();
+      }
+      if (matchedLog) {
+        openCombinedDetailModal(matchedLog.id);
       }
     }
 
