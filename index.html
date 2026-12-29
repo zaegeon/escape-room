@@ -2106,7 +2106,7 @@
         </div>
       `).join('');
 
-      renderDistributionList('regionStatsList', countByField(enriched, '_region'), 'bg-blue-600');
+      renderDistributionList('regionStatsList', countBySubRegion(enriched), 'bg-blue-600');
       renderDistributionList('genreStatsList', countByField(enriched, '_genre'), 'bg-purple-600');
       renderDistributionList('ratingStatsList', countByRatingTier(enriched), 'bg-amber-500');
     }
@@ -2128,6 +2128,23 @@
         const tier = getLogTierKey(item.satisfaction);
         if (!tier || tier === '미분류') return;
         map.set(tier, (map.get(tier) || 0) + 1);
+      });
+      return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
+    }
+
+    function countBySubRegion(list) {
+      const map = new Map();
+      list.forEach(item => {
+        const sub = (item._sub_region || '').toString().trim();
+        const reg = (item._region || '').toString().trim();
+        let label = '';
+        if (sub && sub !== '전체' && sub !== '미분류') {
+          label = sub;
+        } else if (reg && reg !== '미분류') {
+          label = reg;
+        }
+        if (!label) return;
+        map.set(label, (map.get(label) || 0) + 1);
       });
       return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
     }
