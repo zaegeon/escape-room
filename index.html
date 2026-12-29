@@ -263,12 +263,21 @@
               <option value="5">5점 이하</option>
             </select>
 
+            <!-- 혼방가 O/X 필터 -->
+            <select id="themeFilterSoloRoom" onchange="renderThemesTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold bg-slate-50 dark:bg-slate-800">
+              <option value="" selected hidden>혼방가</option>
+              <option value="ALL">전체</option>
+              <option value="O">혼방가 O</option>
+              <option value="X">혼방가 X</option>
+            </select>
+
             <!-- 9. 정렬 필터 (평점 / 난이도 / 공포도 / 오픈일자 / 테마명) + 오름차순/내림차순 버튼 -->
             <div class="inline-flex items-center gap-1">
               <select id="themeSortField" onchange="renderThemesTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold bg-slate-50 dark:bg-slate-800">
                 <option value="rating">평점</option>
                 <option value="difficulty">난이도</option>
                 <option value="fear">공포도</option>
+                <option value="price">가격</option>
                 <option value="open_date">오픈일자</option>
                 <option value="theme_name">테마명</option>
               </select>
@@ -317,23 +326,23 @@
       <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-2.5">
           <h3 class="text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-            <i class="fa-solid fa-map-location-dot text-blue-600"></i>지역별 플레이 분포
+            <i class="fa-solid fa-map-location-dot text-blue-600"></i>지역 분포
           </h3>
           <div id="regionStatsList" class="space-y-2 text-sm"></div>
         </div>
 
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-2.5">
           <h3 class="text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-            <i class="fa-solid fa-masks-theater text-purple-600"></i>장르별 플레이 분포
+            <i class="fa-solid fa-masks-theater text-purple-600"></i>장르 분포
           </h3>
           <div id="genreStatsList" class="space-y-2 text-sm"></div>
         </div>
 
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-2.5">
           <h3 class="text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-            <i class="fa-solid fa-store text-emerald-600"></i>방문 매장 TOP 5
+            <i class="fa-solid fa-star text-amber-500"></i>체감 평점 분포
           </h3>
-          <div id="storeStatsList" class="space-y-2 text-sm"></div>
+          <div id="ratingStatsList" class="space-y-2 text-sm"></div>
         </div>
       </section>
 
@@ -1278,6 +1287,23 @@
         : 'w-2 h-2 rounded-full bg-rose-500';
     }
 
+    function resetModalScrollTop(modalId) {
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+      modal.scrollTop = 0;
+      const content = modal.firstElementChild;
+      if (content) content.scrollTop = 0;
+      modal.querySelectorAll('.overflow-y-auto').forEach(el => {
+        el.scrollTop = 0;
+      });
+      requestAnimationFrame(() => {
+        modal.scrollTop = 0;
+        if (content) content.scrollTop = 0;
+        modal.querySelectorAll('.overflow-y-auto').forEach(el => {
+          el.scrollTop = 0;
+        });
+      });
+    }
     function closeModal(id) {
       document.getElementById(id).classList.add('hidden');
     }
@@ -1663,6 +1689,7 @@
       document.getElementById('adminEmailInput').value = '';
       document.getElementById('adminPasswordInput').value = '';
       document.getElementById('adminLoginModal').classList.remove('hidden');
+      resetModalScrollTop('adminLoginModal');
     }
 
     async function handleAdminLogin(e) {
@@ -2075,7 +2102,28 @@
 
       renderDistributionList('regionStatsList', countByField(enriched, '_region'), 'bg-blue-600');
       renderDistributionList('genreStatsList', countByField(enriched, '_genre'), 'bg-purple-600');
-      renderDistributionList('storeStatsList', countByField(enriched, '_store').slice(0, 5), 'bg-emerald-600');
+      renderDistributionList('ratingStatsList', countByRatingTier(enriched), 'bg-amber-500');
+    }
+
+    const distExpandedState = {};
+    const distCache = {};
+
+    function toggleDistExpand(elId) {
+      distExpandedState[elId] = !distExpandedState[elId];
+      const cached = distCache[elId];
+      if (cached) {
+        renderDistributionList(elId, cached.entries, cached.barClass);
+      }
+    }
+
+    function countByRatingTier(list) {
+      const map = new Map();
+      list.forEach(item => {
+        const tier = getLogTierKey(item.satisfaction);
+        if (!tier || tier === '미분류') return;
+        map.set(tier, (map.get(tier) || 0) + 1);
+      });
+      return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
     }
 
     function countByField(list, field) {
@@ -2083,14 +2131,15 @@
       list.forEach(item => {
         if (field === '_genre') {
           const gList = parseThemeGenres(item[field]);
-          if (gList.length === 0) {
-            map.set('미분류', (map.get('미분류') || 0) + 1);
-          } else {
-            gList.forEach(g => map.set(g, (map.get(g) || 0) + 1));
-          }
+          if (gList.length === 0) return;
+          gList.forEach(g => {
+            if (!g || g === '미분류') return;
+            map.set(g, (map.get(g) || 0) + 1);
+          });
           return;
         }
-        const key = (item[field] || '미분류').toString().trim() || '미분류';
+        const key = (item[field] || '').toString().trim();
+        if (!key || key === '미분류') return;
         map.set(key, (map.get(key) || 0) + 1);
       });
       return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
@@ -2099,17 +2148,22 @@
     function renderDistributionList(elId, entries, barClass) {
       const el = document.getElementById(elId);
       if (!el) return;
+      distCache[elId] = { entries, barClass };
       if (!entries || entries.length === 0) {
         el.innerHTML = `<p class="text-slate-400 py-2">데이터가 없습니다.</p>`;
         return;
       }
       const maxVal = entries[0][1] || 1;
-      el.innerHTML = entries.map(([label, cnt]) => {
+      const isExpanded = !!distExpandedState[elId];
+      const visible = isExpanded ? entries : entries.slice(0, 5);
+      const hiddenCount = entries.length - 5;
+
+      let html = visible.map(([label, cnt]) => {
         const pct = Math.max(8, Math.round((cnt / maxVal) * 100));
         return `
           <div class="space-y-1">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-medium text-slate-700 dark:text-slate-300 truncate">${label}</span>
+              <span class="font-medium text-slate-700 dark:text-slate-300 truncate">${escapeAttr(label)}</span>
               <span class="font-bold shrink-0">${cnt}회</span>
             </div>
             <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
@@ -2118,6 +2172,16 @@
           </div>
         `;
       }).join('');
+
+      if (hiddenCount > 0) {
+        html += `
+          <button type="button" onclick="toggleDistExpand('${elId}')" class="w-full mt-1.5 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-100 dark:border-slate-800 transition">
+            ${isExpanded ? '접기' : `더보기 (+${hiddenCount})`}
+          </button>
+        `;
+      }
+
+      el.innerHTML = html;
     }
 
     // =========================================================
@@ -2143,6 +2207,8 @@
       updateSubRegionFilterOptions('theme', '');
       document.getElementById('themeFilterGenre').value = '';
       document.getElementById('themeFilterFear').value = '';
+      const soloEl = document.getElementById('themeFilterSoloRoom');
+      if (soloEl) soloEl.value = '';
       document.getElementById('themeSortField').value = 'rating';
       themeSortDir = 'desc';
       syncSortDirButtons();
@@ -2215,6 +2281,7 @@
       const subReg = document.getElementById('themeFilterSubRegion').value;
       const gen = document.getElementById('themeFilterGenre').value;
       const fearFilter = document.getElementById('themeFilterFear').value;
+      const soloRoomFilter = document.getElementById('themeFilterSoloRoom')?.value || '';
       const sortField = themeTableSortCol || document.getElementById('themeSortField').value;
       const effectiveDir = themeTableSortCol ? themeTableSortDir : themeSortDir;
       const dirMul = effectiveDir === 'asc' ? 1 : -1;
@@ -2232,6 +2299,11 @@
         if (subReg && subReg !== 'ALL' && (t.sub_region || '').trim() !== subReg) return false;
         if (gen && gen !== 'ALL' && !parseThemeGenres(t.genre).includes(gen)) return false;
         if (!matchesFearFilter(t._avgFear, fearFilter)) return false;
+        if (soloRoomFilter === 'O' || soloRoomFilter === 'X') {
+          const sr = formatSoloRoomStatus(t.solo_room_price);
+          if (soloRoomFilter === 'O' && sr.label !== 'O') return false;
+          if (soloRoomFilter === 'X' && sr.label !== 'X') return false;
+        }
         if (kw) {
           const hay = [t.theme_name, t.store_name, t.region, t.sub_region].join(' ').toLowerCase();
           if (!hay.includes(kw)) return false;
@@ -2256,6 +2328,19 @@
           const fa = a._avgFear ?? -1;
           const fb = b._avgFear ?? -1;
           if (fa !== fb) return (fa - fb) * dirMul;
+          return String(a.theme_name || '').localeCompare(String(b.theme_name || ''), 'ko') * dirMul;
+        }
+        if (sortField === 'price') {
+          const parsePriceVal = (raw) => {
+            if (raw === null || raw === undefined) return null;
+            const digits = String(raw).replace(/[^0-9]/g, '');
+            return digits ? Number(digits) : null;
+          };
+          const pa = parsePriceVal(a.price_info);
+          const pb = parsePriceVal(b.price_info);
+          if (pa === null && pb !== null) return 1;
+          if (pa !== null && pb === null) return -1;
+          if (pa !== pb) return (pa - pb) * dirMul;
           return String(a.theme_name || '').localeCompare(String(b.theme_name || ''), 'ko') * dirMul;
         }
         if (sortField === 'open_date') {
@@ -2902,6 +2987,7 @@
       `;
 
       document.getElementById('detailModal').classList.remove('hidden');
+      resetModalScrollTop('detailModal');
     }
 
     function renderIdeasTab() {
@@ -3090,6 +3176,7 @@
         clearIdeaImageSelection();
       }
       document.getElementById('ideaModal').classList.remove('hidden');
+      resetModalScrollTop('ideaModal');
     }
 
     async function saveIdeaItem(e) {
@@ -3649,6 +3736,7 @@
       `;
 
       document.getElementById('detailModal').classList.remove('hidden');
+      resetModalScrollTop('detailModal');
     }
 
     async function appendToNewsItem(newsId) {
@@ -3741,6 +3829,7 @@
         </div>
       `;
       document.getElementById('detailModal').classList.remove('hidden');
+      resetModalScrollTop('detailModal');
     }
 
     function openImageLightbox(url, caption = '') {
@@ -3859,6 +3948,7 @@
         clearNewsImageSelection();
       }
       document.getElementById('newsModal').classList.remove('hidden');
+      resetModalScrollTop('newsModal');
     }
 
     async function saveNewsItem(e) {
@@ -4261,6 +4351,7 @@
       `;
 
       document.getElementById('detailModal').classList.remove('hidden');
+      resetModalScrollTop('detailModal');
     }
 
     // =========================================================
@@ -4464,6 +4555,7 @@
       }
 
       document.getElementById('logModal').classList.remove('hidden');
+      resetModalScrollTop('logModal');
     }
 
     async function savePlayLog(e) {
@@ -4819,6 +4911,7 @@
       `;
 
       document.getElementById('themeInfoModal').classList.remove('hidden');
+      resetModalScrollTop('themeInfoModal');
     }
 
     function openThemeModal(editRowId = null) {
@@ -4890,6 +4983,7 @@
       }
 
       document.getElementById('themeModal').classList.remove('hidden');
+      resetModalScrollTop('themeModal');
     }
 
     async function saveThemeMaster(e) {
