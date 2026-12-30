@@ -5503,11 +5503,57 @@
             return;
           }
 
-          const { error } = await sbClient.from(LOGS_TABLE).insert(logRecords);
-          if (error) throw error;
+          const existingByPlayNo = new Map();
+          allLogs.forEach(l => {
+            if (l.play_no !== null && l.play_no !== undefined && String(l.play_no).trim() !== '') {
+              existingByPlayNo.set(Number(l.play_no), l);
+            }
+          });
 
-          statusText.textContent = `플레이 기록 ${logRecords.length}건이 업로드되었습니다. (미입력 행 ${skippedEmptyCount}건 제외)`;
-          showToast(`플레이 기록 ${logRecords.length}건 업로드 완료`);
+          const toInsert = [];
+          const toUpdate = [];
+          const seenBatchPlayNo = new Set();
+
+          for (const rec of logRecords) {
+            const pno = (rec.play_no !== null && rec.play_no !== undefined) ? Number(rec.play_no) : null;
+            if (pno !== null && !isNaN(pno)) {
+              if (seenBatchPlayNo.has(pno)) {
+                const idx = toInsert.findIndex(r => Number(r.play_no) === pno);
+                if (idx >= 0) {
+                  toInsert[idx] = rec;
+                } else {
+                  const uIdx = toUpdate.findIndex(u => Number(u.play_no) === pno);
+                  if (uIdx >= 0) toUpdate[uIdx] = { id: toUpdate[uIdx].id, payload: rec, play_no: pno };
+                }
+                continue;
+              }
+              seenBatchPlayNo.add(pno);
+
+              const existing = existingByPlayNo.get(pno);
+              if (existing && existing.id !== undefined) {
+                toUpdate.push({ id: existing.id, payload: rec, play_no: pno });
+                continue;
+              }
+            }
+            toInsert.push(rec);
+          }
+
+          if (toInsert.length > 0) {
+            const chunkSize = 400;
+            for (let ci = 0; ci < toInsert.length; ci += chunkSize) {
+              const chunk = toInsert.slice(ci, ci + chunkSize);
+              const { error } = await sbClient.from(LOGS_TABLE).insert(chunk);
+              if (error) throw error;
+            }
+          }
+
+          for (const u of toUpdate) {
+            const { error } = await sbClient.from(LOGS_TABLE).update(u.payload).eq('id', u.id);
+            if (error) throw error;
+          }
+
+          statusText.textContent = `플레이 기록 신규 ${toInsert.length}건 · 업데이트 ${toUpdate.length}건 (미입력 행 ${skippedEmptyCount}건 제외)`;
+          showToast(`신규 ${toInsert.length}건, 업데이트 ${toUpdate.length}건 완료`);
         }
 
         await loadAllData();
