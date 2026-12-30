@@ -441,6 +441,7 @@
           <button type="button" onclick="setLogTierFilter('흙풀길')" id="logTierBtn-흙풀길" class="px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold bg-lime-50 text-lime-800 border border-lime-200 dark:bg-lime-950/60 dark:text-lime-200 dark:border-lime-800 transition">🟩흙풀길</button>
           <button type="button" onclick="setLogTierFilter('흙?길')" id="logTierBtn-흙?길" class="px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold bg-orange-50 text-orange-800 border border-orange-200 dark:bg-orange-950/60 dark:text-orange-200 dark:border-orange-800 transition">🤔흙?길</button>
           <button type="button" onclick="setLogTierFilter('흙길')" id="logTierBtn-흙길" class="px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold bg-stone-100 text-stone-800 border border-stone-300 dark:bg-stone-800 dark:text-stone-200 dark:border-stone-700 transition">💩흙길</button>
+          <button type="button" onclick="setLogTierFilter('UNMATCHED')" id="logTierBtn-UNMATCHED" class="px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-700 transition">⚠️ 미매칭 <span id="unmatchedLogsBadge" class="ml-0.5 text-xs font-extrabold"></span></button>
         </div>
 
         <div class="flex items-center justify-between text-sm text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800">
@@ -2606,7 +2607,8 @@
         '풀길': 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800',
         '흙풀길': 'bg-lime-50 text-lime-800 border border-lime-200 dark:bg-lime-950/60 dark:text-lime-200 dark:border-lime-800',
         '흙?길': 'bg-orange-50 text-orange-800 border border-orange-200 dark:bg-orange-950/60 dark:text-orange-200 dark:border-orange-800',
-        '흙길': 'bg-stone-100 text-stone-800 border border-stone-300 dark:bg-stone-800 dark:text-stone-200 dark:border-stone-700'
+        '흙길': 'bg-stone-100 text-stone-800 border border-stone-300 dark:bg-stone-800 dark:text-stone-200 dark:border-stone-700',
+        'UNMATCHED': 'bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-700'
       };
       Object.keys(styles).forEach(k => {
         const btn = document.getElementById(`logTierBtn-${k}`);
@@ -2775,7 +2777,11 @@
         if (subReg && subReg !== 'ALL' && item._sub_region !== subReg) return false;
         if (gen && gen !== 'ALL' && !parseThemeGenres(item._genre).includes(gen)) return false;
         if (!matchesFearFilter(item.fear, fearFilter)) return false;
-        if (logTierFilter && logTierFilter !== 'ALL' && getLogTierKey(item.satisfaction) !== logTierFilter) return false;
+        if (logTierFilter === 'UNMATCHED') {
+          if (item._master) return false;
+        } else if (logTierFilter && logTierFilter !== 'ALL' && getLogTierKey(item.satisfaction) !== logTierFilter) {
+          return false;
+        }
         if (kw) {
           const hay = [item._theme, item._store, item._region, item._sub_region].join(' ').toLowerCase();
           if (!hay.includes(kw)) return false;
@@ -2857,6 +2863,11 @@
       const logStartIdx = (logsCurrentPage - 1) * LOGS_PAGE_SIZE;
       const pageList = list.slice(logStartIdx, logStartIdx + LOGS_PAGE_SIZE);
 
+      const unmatchedTotal = allLogs.filter(l => !enrichLogWithTheme(l)._master).length;
+      const unmatchedBadgeEl = document.getElementById('unmatchedLogsBadge');
+      if (unmatchedBadgeEl) {
+        unmatchedBadgeEl.textContent = unmatchedTotal > 0 ? `(${unmatchedTotal})` : '';
+      }
       document.getElementById('filteredLogsCount').textContent = totalLogCount;
       const logsPageIndEl = document.getElementById('logsPageIndicator');
       if (logsPageIndEl) logsPageIndEl.textContent = `${logsCurrentPage} / ${totalLogPages}`;
@@ -2902,7 +2913,7 @@
 
                   <div>
                     <p data-hover-tip="${escapeAttr(item._store || '')}" class="text-sm font-medium text-slate-500 dark:text-slate-400 truncate">${escapeAttr(item._store || '')}</p>
-                    <h3 data-hover-tip="${escapeAttr(item._theme || '')}" class="font-bold ${getThemeNameFitClass(item._theme)} mt-0.5 truncate">${escapeAttr(item._theme || '')}</h3>
+                    <h3 data-hover-tip="${escapeAttr(item._theme || '')}" class="font-bold ${getThemeNameFitClass(item._theme)} mt-0.5 truncate flex items-center gap-1">${!item._master ? `<span data-hover-tip="매칭되지 않음!" class="cursor-help shrink-0" aria-label="매칭되지 않음">⚠️</span>` : ''}<span class="truncate">${escapeAttr(item._theme || '')}</span></h3>
                   </div>
 
                   <div class="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300 flex-wrap pt-0.5">
@@ -2936,7 +2947,7 @@
             <tr onclick="openCombinedDetailModal('${item.id}')" class="${rowCls}">
               <td class="py-2.5 px-3 font-bold whitespace-nowrap">${playNum}</td>
               <td class="py-2.5 px-3 whitespace-nowrap max-w-[160px] truncate" data-hover-tip="${escapeAttr(item._store || '')}">${escapeAttr(item._store || '-')}</td>
-              <td class="py-2.5 px-3 font-bold whitespace-nowrap max-w-[260px] truncate ${getTitleTableFitClass(item._theme)}" data-hover-tip="${escapeAttr(item._theme || '')}">${escapeAttr(item._theme || '-')}</td>
+              <td class="py-2.5 px-3 font-bold whitespace-nowrap max-w-[260px] truncate ${getTitleTableFitClass(item._theme)}" data-hover-tip="${escapeAttr(item._theme || '')}">${!item._master ? `<span data-hover-tip="매칭되지 않음!" class="mr-1 cursor-help" aria-label="매칭되지 않음">⚠️</span>` : ''}${escapeAttr(item._theme || '-')}</td>
               <td class="py-2.5 px-3 whitespace-nowrap">${item.headcount != null ? item.headcount + '명' : '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap">${item.used_hints ?? '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap">${escapeAttr(item.elapsed_time || '-')}</td>
@@ -5337,7 +5348,17 @@
           return;
         }
 
+        const excelHeaders = Object.keys(rows[0] || {}).map(h => String(h).trim());
+        const hasAnyHeader = (candidates) => candidates.some(c => excelHeaders.includes(c));
+
         if (activeMainTab === 'themes') {
+          const isThemeSheet = hasAnyHeader(['시놉시스', '오픈일자', '폐업일자', '물혼가', '혼방가', '가격메모', '플레이시간', '예약일자', '홈페이지', '포스터']);
+          const isLogSheet = hasAnyHeader(['플레이번호', '플레이일자', '인원', '힌트개수', '걸린 시간', '만족도', '난이도(체감)', '인원추천', '자물쇠:장치 비중', '한줄평']);
+          if (!isThemeSheet || isLogSheet) {
+            statusText.textContent = '양식 불일치: [정보] 탭 전용 엑셀 양식만 업로드할 수 있습니다.';
+            showToast('[정보] 탭 양식 파일이 아닙니다. 업로드를 중단했습니다.', true);
+            return;
+          }
           let updatedCount = 0;
           const insertRecords = [];
           let skippedCount = 0;
@@ -5423,7 +5444,26 @@
           statusText.textContent = `매칭 업데이트 ${updatedCount}건 · 신규 등록 ${insertRecords.length}건 (제외 ${skippedCount}건)`;
           showToast(`업데이트 ${updatedCount}건, 신규 등록 ${insertRecords.length}건 완료`);
         } else {
+          const isLogSheet = hasAnyHeader(['플레이번호', '플레이일자', '인원', '힌트개수', '걸린 시간', '만족도', '난이도(체감)', '인원추천', '자물쇠:장치 비중', '한줄평']);
+          const isThemeSheet = hasAnyHeader(['시놉시스', '오픈일자', '폐업일자', '물혼가', '혼방가', '가격메모', '플레이시간', '예약일자', '홈페이지', '포스터']);
+          if (!isLogSheet || isThemeSheet) {
+            statusText.textContent = '양식 불일치: [플레이 기록] 탭 전용 엑셀 양식만 업로드할 수 있습니다.';
+            showToast('[플레이 기록] 탭 양식 파일이 아닙니다. 업로드를 중단했습니다.', true);
+            return;
+          }
+
           const logRecords = [];
+          const hasAnyPlayMetric = (rec) => {
+            const metricCols = [
+              'play_no', 'played_at', 'headcount', 'used_hints', 'elapsed_time',
+              'satisfaction', 'perceived_difficulty', 'recommended_headcount',
+              'lock_device_ratio', 'activity', 'fear', 'puzzle_satisfaction',
+              'story', 'interior', 'one_line_review'
+            ];
+            return metricCols.some(col => rec[col] !== null && rec[col] !== undefined && String(rec[col]).trim() !== '');
+          };
+
+          let skippedEmptyCount = 0;
           for (const row of rows) {
             const rec = { updated_at: new Date().toISOString() };
             Object.entries(LOG_EXCEL_MAP).forEach(([k, col]) => {
@@ -5450,20 +5490,23 @@
               if (matched) rec.theme_code = matched.theme_code;
             }
 
-            if (!rec.store_name || !rec.theme_name) continue;
+            if (!rec.store_name || !rec.theme_name || !hasAnyPlayMetric(rec)) {
+              skippedEmptyCount++;
+              continue;
+            }
             if (rec.used_hints === null) rec.used_hints = 0;
             logRecords.push(rec);
           }
 
           if (logRecords.length === 0) {
-            statusText.textContent = "'매장'과 '테마명'이 포함된 유효한 행이 없습니다.";
+            statusText.textContent = "플레이 기록 값(플레이번호·일자·인원·만족도 등)이 입력된 유효한 행이 없습니다.";
             return;
           }
 
           const { error } = await sbClient.from(LOGS_TABLE).insert(logRecords);
           if (error) throw error;
 
-          statusText.textContent = `플레이 기록 ${logRecords.length}건이 업로드되었습니다.`;
+          statusText.textContent = `플레이 기록 ${logRecords.length}건이 업로드되었습니다. (미입력 행 ${skippedEmptyCount}건 제외)`;
           showToast(`플레이 기록 ${logRecords.length}건 업로드 완료`);
         }
 
