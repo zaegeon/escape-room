@@ -5095,7 +5095,7 @@
       resetModalScrollTop('themeInfoModal');
     }
 
-    function openThemeModal(editRowId = null) {
+    async function openThemeModal(editRowId = null) {
       if (!isAdminLoggedIn) {
         showToast('관리자 로그인 후 이용할 수 있습니다.', true);
         return;
@@ -5531,13 +5531,18 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
-      setThemeViewMode('table');
-      setLogViewMode('table');
-      syncDarkModeUI();
-      syncSortDirButtons();
-      await loadIdeasLockState();
-      await checkAuthSession();
-      await loadAllData();
+      try {
+        setThemeViewMode('table');
+        setLogViewMode('table');
+        syncDarkModeUI();
+        syncSortDirButtons();
+        await loadIdeasLockState();
+        await checkAuthSession();
+        await loadAllData();
+      } catch (err) {
+        console.error('초기화 오류:', err);
+        setDbStatus('err', '초기화 오류');
+      }
     });
   </script>
 </body>
