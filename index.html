@@ -715,17 +715,21 @@
             <span>SUB 있음</span>
           </label>
           <div id="subFieldsWrap" class="hidden space-y-2.5 pt-1">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div>
-                <label class="block font-semibold text-indigo-800 dark:text-indigo-300 mb-1">SUB 개수</label>
+                <label class="block font-semibold text-indigo-800 dark:text-indigo-300 mb-1">서브 개수</label>
                 <input type="number" id="l_sub_count" min="0" placeholder="예: 1" class="w-full border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
               </div>
               <div>
-                <label class="block font-semibold text-indigo-800 dark:text-indigo-300 mb-1">SUB 힌트</label>
+                <label class="block font-semibold text-indigo-800 dark:text-indigo-300 mb-1">서브 총 개수</label>
+                <input type="number" id="l_sub_total" min="0" placeholder="예: 2" class="w-full border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+              </div>
+              <div>
+                <label class="block font-semibold text-indigo-800 dark:text-indigo-300 mb-1">힌트</label>
                 <input type="number" id="l_sub_hints" min="0" placeholder="예: 0" class="w-full border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
               </div>
               <div>
-                <label class="block font-semibold text-indigo-800 dark:text-indigo-300 mb-1">SUB 포함 플레이타임</label>
+                <label class="block font-semibold text-indigo-800 dark:text-indigo-300 mb-1">시간</label>
                 <input type="text" id="l_sub_playtime" placeholder="예: 75분" class="w-full border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
               </div>
             </div>
@@ -4441,7 +4445,7 @@
       const rvData = getRevisitData(item);
       const detailHeadcountVal = rvData ? formatRevisitHeadcount(item) : (item.headcount != null ? `${item.headcount}인` : null);
       const detailHintsVal = rvData ? formatRevisitHints(item) : (item.used_hints != null ? `${item.used_hints}` : null);
-      const detailTimeVal = rvData ? `${formatRevisitTime(item)}${masterPlaytime ? ` / ${masterPlaytime}` : ''}` : combinedTimeValue;
+      const detailTimeVal = rvData ? formatRevisitTime(item, masterPlaytime) : combinedTimeValue;
 
       const logFields = [
         { label: '인원', value: detailHeadcountVal, colorCls: '' },
@@ -4511,7 +4515,7 @@
           return `
           <div${titleAttr} class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-2.5">
             <span class="block text-xs font-semibold text-slate-400">${f.label}</span>
-            <span class="block text-sm font-bold ${hasVal ? f.colorCls : 'text-slate-400'} mt-0.5 break-words">${hasVal ? escapeAttr(f.value) : '-'}</span>
+            <span class="block text-sm font-bold ${hasVal ? f.colorCls : 'text-slate-400'} mt-0.5 break-words whitespace-pre-line leading-snug">${hasVal ? escapeAttr(f.value) : '-'}</span>
             ${hasVal ? (f.eqHtml || '') : ''}
           </div>
         `;
@@ -4523,6 +4527,42 @@
         </button>
       `;
 
+      const subData = getSubData(item);
+      const subAccordionHtml = subData ? `
+        <div class="rounded-xl border border-indigo-200/80 dark:border-indigo-800/70 bg-indigo-50/50 dark:bg-indigo-950/30 overflow-hidden">
+          <button type="button" onclick="toggleSubAccordion()" id="subAccordionBtn" aria-expanded="false" class="w-full py-2 px-3 text-indigo-700 dark:text-indigo-300 text-xs font-bold flex items-center justify-between gap-1.5 hover:bg-indigo-100/70 dark:hover:bg-indigo-900/50 transition">
+            <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-layer-group"></i><span>[서브]</span></span>
+            <i id="subAccordionIcon" class="fa-solid fa-chevron-down text-[11px] transition-transform duration-200"></i>
+          </button>
+          <div id="subAccordionBody" class="hidden px-3 pb-3 pt-1.5 border-t border-indigo-200/70 dark:border-indigo-800/60 space-y-2 text-xs">
+            <div class="grid grid-cols-2 gap-1.5">
+              <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900">
+                <span class="block text-[10px] font-semibold text-indigo-500">서브 개수</span>
+                <span class="font-extrabold text-slate-900 dark:text-slate-100">${(subData.sub_count !== null && subData.sub_count !== undefined && String(subData.sub_count).trim() !== '') ? escapeAttr(subData.sub_count) + '개' : '-'}</span>
+              </div>
+              <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900">
+                <span class="block text-[10px] font-semibold text-indigo-500">서브 총 개수</span>
+                <span class="font-extrabold text-slate-900 dark:text-slate-100">${(subData.sub_total !== null && subData.sub_total !== undefined && String(subData.sub_total).trim() !== '') ? escapeAttr(subData.sub_total) + '개' : '-'}</span>
+              </div>
+              <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900">
+                <span class="block text-[10px] font-semibold text-indigo-500">힌트</span>
+                <span class="font-extrabold text-slate-900 dark:text-slate-100">${(subData.sub_hints !== null && subData.sub_hints !== undefined && String(subData.sub_hints).trim() !== '') ? escapeAttr(subData.sub_hints) + '개' : '-'}</span>
+              </div>
+              <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900">
+                <span class="block text-[10px] font-semibold text-indigo-500">시간</span>
+                <span class="font-extrabold text-slate-900 dark:text-slate-100">${(subData.sub_playtime !== null && subData.sub_playtime !== undefined && String(subData.sub_playtime).trim() !== '') ? escapeAttr(String(subData.sub_playtime).trim()) : '-'}</span>
+              </div>
+            </div>
+            ${(subData.sub_rmk && String(subData.sub_rmk).trim() !== '') ? `
+              <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900 space-y-0.5">
+                <span class="block text-[10px] font-semibold text-indigo-500">비고</span>
+                <p class="text-slate-800 dark:text-slate-100 whitespace-pre-line leading-relaxed">${escapeAttr(String(subData.sub_rmk).trim())}</p>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      ` : '';
+
       const posterBlock = `
         <div class="w-full sm:w-44 shrink-0 space-y-2">
           ${item._poster
@@ -4530,6 +4570,7 @@
             : `<div class="w-full h-52 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex flex-col items-center justify-center text-slate-400 gap-1"><i class="fa-solid fa-image text-2xl"></i><span class="text-xs">포스터 없음</span></div>`
           }
           ${infoTabLinkHtml}
+          ${subAccordionHtml}
         </div>
       `;
 
@@ -4542,9 +4583,11 @@
            </div>`
         : '';
 
-      const satTagHtml = satBadge
-        ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-extrabold border ${satBadge.cls} shrink-0">${satBadge.label}</span>`
+      const revisitBadgeHtml = rvData
+        ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-extrabold border bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/80 dark:text-amber-200 dark:border-amber-700 shrink-0">[재방문]</span>`
         : '';
+
+      const satTagHtml = (satBadge ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-extrabold border ${satBadge.cls} shrink-0">${satBadge.label}</span>` : '') + revisitBadgeHtml;
 
       document.getElementById('detailModalContent').innerHTML = `
         <div class="flex items-start justify-between gap-3 pb-2.5 border-b border-slate-100 dark:border-slate-800">
@@ -4814,7 +4857,7 @@
       const second = (rv.revisit_headcount !== null && rv.revisit_headcount !== undefined && String(rv.revisit_headcount).trim() !== '')
         ? `${rv.revisit_headcount}인`
         : '-';
-      return `${base}(${second})`;
+      return `${base}\n(리트 : ${second})`;
     }
 
     function formatRevisitHints(item) {
@@ -4826,19 +4869,21 @@
       const second = (rv.revisit_used_hints !== null && rv.revisit_used_hints !== undefined && String(rv.revisit_used_hints).trim() !== '')
         ? String(rv.revisit_used_hints)
         : '-';
-      return `${base}(${second})`;
+      return `${base}\n(리트 : ${second})`;
     }
 
-    function formatRevisitTime(item) {
+    function formatRevisitTime(item, masterPlaytime = '') {
       const rv = getRevisitData(item);
-      const base = (item.elapsed_time !== null && item.elapsed_time !== undefined && String(item.elapsed_time).trim() !== '')
+      const baseRaw = (item.elapsed_time !== null && item.elapsed_time !== undefined && String(item.elapsed_time).trim() !== '')
         ? String(item.elapsed_time).trim()
         : '-';
+      const base = masterPlaytime ? `${baseRaw} / ${masterPlaytime}` : baseRaw;
       if (!rv) return base;
-      const second = (rv.revisit_elapsed_time !== null && rv.revisit_elapsed_time !== undefined && String(rv.revisit_elapsed_time).trim() !== '')
+      const secondRaw = (rv.revisit_elapsed_time !== null && rv.revisit_elapsed_time !== undefined && String(rv.revisit_elapsed_time).trim() !== '')
         ? String(rv.revisit_elapsed_time).trim()
         : '-';
-      return `${base}(${second})`;
+      const second = masterPlaytime ? `${secondRaw} / ${masterPlaytime}` : secondRaw;
+      return `${base}\n(리트 : ${second})`;
     }
 
     function onRevisitToggle() {
@@ -4877,6 +4922,7 @@
       if (!item) return null;
       const hasDb = item.has_sub === true || item.has_sub === 'true' ||
         (item.sub_count !== null && item.sub_count !== undefined && String(item.sub_count).trim() !== '') ||
+        (item.sub_total !== null && item.sub_total !== undefined && String(item.sub_total).trim() !== '') ||
         (item.sub_hints !== null && item.sub_hints !== undefined && String(item.sub_hints).trim() !== '') ||
         (item.sub_playtime !== null && item.sub_playtime !== undefined && String(item.sub_playtime).trim() !== '') ||
         (item.sub_rmk !== null && item.sub_rmk !== undefined && String(item.sub_rmk).trim() !== '');
@@ -4884,6 +4930,7 @@
         return {
           has_sub: true,
           sub_count: item.sub_count ?? null,
+          sub_total: item.sub_total ?? null,
           sub_hints: item.sub_hints ?? null,
           sub_playtime: item.sub_playtime ?? null,
           sub_rmk: item.sub_rmk ?? null
@@ -4901,6 +4948,17 @@
       const chk = document.getElementById('l_has_sub');
       const wrap = document.getElementById('subFieldsWrap');
       if (wrap) wrap.classList.toggle('hidden', !(chk && chk.checked));
+    }
+
+    function toggleSubAccordion() {
+      const body = document.getElementById('subAccordionBody');
+      const btn = document.getElementById('subAccordionBtn');
+      const icon = document.getElementById('subAccordionIcon');
+      if (!body) return;
+      const nextOpen = body.classList.contains('hidden');
+      body.classList.toggle('hidden', !nextOpen);
+      if (btn) btn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+      if (icon) icon.style.transform = nextOpen ? 'rotate(180deg)' : '';
     }
 
     function openSubInfoModal(logId) {
@@ -4986,6 +5044,7 @@
         const subChk = document.getElementById('l_has_sub');
         if (subChk) subChk.checked = !!(sub && sub.has_sub);
         document.getElementById('l_sub_count').value = sub?.sub_count ?? '';
+        document.getElementById('l_sub_total').value = sub?.sub_total ?? '';
         document.getElementById('l_sub_hints').value = sub?.sub_hints ?? '';
         document.getElementById('l_sub_playtime').value = sub?.sub_playtime ?? '';
         document.getElementById('l_sub_rmk').value = sub?.sub_rmk ?? '';
@@ -5010,6 +5069,7 @@
         const subChk = document.getElementById('l_has_sub');
         if (subChk) subChk.checked = false;
         document.getElementById('l_sub_count').value = '';
+        document.getElementById('l_sub_total').value = '';
         document.getElementById('l_sub_hints').value = '';
         document.getElementById('l_sub_playtime').value = '';
         document.getElementById('l_sub_rmk').value = '';
@@ -5056,6 +5116,7 @@
           revisit_elapsed_time: document.getElementById('l_is_revisit')?.checked ? strOrNull(document.getElementById('l_revisit_elapsed_time').value) : null,
           has_sub: !!document.getElementById('l_has_sub')?.checked,
           sub_count: document.getElementById('l_has_sub')?.checked ? numOrNull(document.getElementById('l_sub_count').value) : null,
+          sub_total: document.getElementById('l_has_sub')?.checked ? numOrNull(document.getElementById('l_sub_total').value) : null,
           sub_hints: document.getElementById('l_has_sub')?.checked ? numOrNull(document.getElementById('l_sub_hints').value) : null,
           sub_playtime: document.getElementById('l_has_sub')?.checked ? strOrNull(document.getElementById('l_sub_playtime').value) : null,
           sub_rmk: document.getElementById('l_has_sub')?.checked ? strOrNull(document.getElementById('l_sub_rmk').value) : null,
@@ -5083,6 +5144,7 @@
         const subSaveData = {
           has_sub: payload.has_sub,
           sub_count: payload.sub_count,
+          sub_total: payload.sub_total,
           sub_hints: payload.sub_hints,
           sub_playtime: payload.sub_playtime,
           sub_rmk: payload.sub_rmk
@@ -5094,6 +5156,7 @@
           const fallbackLogPayload = { ...payload };
           delete fallbackLogPayload.has_sub;
           delete fallbackLogPayload.sub_count;
+          delete fallbackLogPayload.sub_total;
           delete fallbackLogPayload.sub_hints;
           delete fallbackLogPayload.sub_playtime;
           delete fallbackLogPayload.sub_rmk;
