@@ -714,18 +714,24 @@
             <input type="checkbox" id="l_has_sub" onchange="onSubToggle()" class="w-4 h-4 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500" />
             <span>SUB 있음</span>
           </label>
-          <div id="subFieldsWrap" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-            <div>
-              <label class="block font-semibold text-indigo-800 dark:text-indigo-300 mb-1">SUB 개수</label>
-              <input type="number" id="l_sub_count" min="0" placeholder="예: 1" class="w-full border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+          <div id="subFieldsWrap" class="hidden space-y-2.5 pt-1">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="block font-semibold text-indigo-800 dark:text-indigo-300 mb-1">SUB 개수</label>
+                <input type="number" id="l_sub_count" min="0" placeholder="예: 1" class="w-full border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+              </div>
+              <div>
+                <label class="block font-semibold text-indigo-800 dark:text-indigo-300 mb-1">SUB 힌트</label>
+                <input type="number" id="l_sub_hints" min="0" placeholder="예: 0" class="w-full border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+              </div>
+              <div>
+                <label class="block font-semibold text-indigo-800 dark:text-indigo-300 mb-1">SUB 포함 플레이타임</label>
+                <input type="text" id="l_sub_playtime" placeholder="예: 75분" class="w-full border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+              </div>
             </div>
             <div>
-              <label class="block font-semibold text-indigo-800 dark:text-indigo-300 mb-1">SUB 힌트</label>
-              <input type="number" id="l_sub_hints" min="0" placeholder="예: 0" class="w-full border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
-            </div>
-            <div>
-              <label class="block font-semibold text-indigo-800 dark:text-indigo-300 mb-1">SUB 포함 플레이타임</label>
-              <input type="text" id="l_sub_playtime" placeholder="예: 75분" class="w-full border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+              <label class="block font-semibold text-indigo-800 dark:text-indigo-300 mb-1">서브 비고 <span class="text-xs font-normal text-indigo-500/80 dark:text-indigo-400">(선택)</span></label>
+              <textarea id="l_sub_rmk" rows="2" placeholder="시간·힌트 외 기타 서브 메모를 입력하세요" class="w-full border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm"></textarea>
             </div>
           </div>
         </div>
@@ -4872,13 +4878,15 @@
       const hasDb = item.has_sub === true || item.has_sub === 'true' ||
         (item.sub_count !== null && item.sub_count !== undefined && String(item.sub_count).trim() !== '') ||
         (item.sub_hints !== null && item.sub_hints !== undefined && String(item.sub_hints).trim() !== '') ||
-        (item.sub_playtime !== null && item.sub_playtime !== undefined && String(item.sub_playtime).trim() !== '');
+        (item.sub_playtime !== null && item.sub_playtime !== undefined && String(item.sub_playtime).trim() !== '') ||
+        (item.sub_rmk !== null && item.sub_rmk !== undefined && String(item.sub_rmk).trim() !== '');
       if (hasDb) {
         return {
           has_sub: true,
           sub_count: item.sub_count ?? null,
           sub_hints: item.sub_hints ?? null,
-          sub_playtime: item.sub_playtime ?? null
+          sub_playtime: item.sub_playtime ?? null,
+          sub_rmk: item.sub_rmk ?? null
         };
       }
       const map = getSubMap();
@@ -4927,6 +4935,12 @@
             <span class="block text-lg font-extrabold text-slate-900 dark:text-slate-100 mt-1">${escapeAttr(subPlaytimeText)}</span>
           </div>
         </div>
+        ${(sub?.sub_rmk && String(sub.sub_rmk).trim() !== '') ? `
+          <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 rounded-xl p-3.5 space-y-1">
+            <span class="block text-xs font-semibold text-slate-500 dark:text-slate-400">서브 비고</span>
+            <p class="text-sm text-slate-800 dark:text-slate-100 whitespace-pre-line leading-relaxed">${escapeAttr(String(sub.sub_rmk).trim())}</p>
+          </div>
+        ` : ''}
 
         <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
           <button type="button" onclick="openCombinedDetailModal('${escapeAttr(item.id)}')" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-sm font-semibold">플레이 기록으로 돌아가기</button>
@@ -4974,6 +4988,7 @@
         document.getElementById('l_sub_count').value = sub?.sub_count ?? '';
         document.getElementById('l_sub_hints').value = sub?.sub_hints ?? '';
         document.getElementById('l_sub_playtime').value = sub?.sub_playtime ?? '';
+        document.getElementById('l_sub_rmk').value = sub?.sub_rmk ?? '';
         onSubToggle();
       } else {
         document.getElementById('logModalTitle').textContent = '플레이 기록 추가';
@@ -4997,6 +5012,7 @@
         document.getElementById('l_sub_count').value = '';
         document.getElementById('l_sub_hints').value = '';
         document.getElementById('l_sub_playtime').value = '';
+        document.getElementById('l_sub_rmk').value = '';
         onSubToggle();
       }
 
@@ -5042,6 +5058,7 @@
           sub_count: document.getElementById('l_has_sub')?.checked ? numOrNull(document.getElementById('l_sub_count').value) : null,
           sub_hints: document.getElementById('l_has_sub')?.checked ? numOrNull(document.getElementById('l_sub_hints').value) : null,
           sub_playtime: document.getElementById('l_has_sub')?.checked ? strOrNull(document.getElementById('l_sub_playtime').value) : null,
+          sub_rmk: document.getElementById('l_has_sub')?.checked ? strOrNull(document.getElementById('l_sub_rmk').value) : null,
           updated_at: new Date().toISOString()
         };
 
@@ -5067,7 +5084,8 @@
           has_sub: payload.has_sub,
           sub_count: payload.sub_count,
           sub_hints: payload.sub_hints,
-          sub_playtime: payload.sub_playtime
+          sub_playtime: payload.sub_playtime,
+          sub_rmk: payload.sub_rmk
         };
         if (editId) saveSubLocal(editId, subSaveData);
         if (payload.play_no !== null && payload.play_no !== undefined) saveSubLocal(`pno:${payload.play_no}`, subSaveData);
@@ -5078,6 +5096,7 @@
           delete fallbackLogPayload.sub_count;
           delete fallbackLogPayload.sub_hints;
           delete fallbackLogPayload.sub_playtime;
+          delete fallbackLogPayload.sub_rmk;
           delete fallbackLogPayload.is_revisit;
           delete fallbackLogPayload.revisit_headcount;
           delete fallbackLogPayload.revisit_used_hints;
