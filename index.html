@@ -686,6 +686,50 @@
           </div>
         </div>
 
+        <!-- 재방문(2회차) 별도 기록 -->
+        <div class="bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 rounded-xl p-3 space-y-2.5">
+          <label for="l_is_revisit" class="inline-flex items-center gap-2 font-bold text-amber-900 dark:text-amber-200 cursor-pointer select-none">
+            <input type="checkbox" id="l_is_revisit" onchange="onRevisitToggle()" class="w-4 h-4 rounded border-amber-300 text-amber-600 focus:ring-amber-500" />
+            <span>재방문 (2회차 기록 별도 작성)</span>
+          </label>
+          <div id="revisitFieldsWrap" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+            <div>
+              <label class="block font-semibold text-amber-800 dark:text-amber-300 mb-1">2회차 인원</label>
+              <input type="number" id="l_revisit_headcount" placeholder="예: 3" class="w-full border border-amber-200 dark:border-amber-800 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+            </div>
+            <div>
+              <label class="block font-semibold text-amber-800 dark:text-amber-300 mb-1">2회차 힌트개수</label>
+              <input type="number" id="l_revisit_used_hints" placeholder="예: 0" class="w-full border border-amber-200 dark:border-amber-800 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+            </div>
+            <div>
+              <label class="block font-semibold text-amber-800 dark:text-amber-300 mb-1">2회차 걸린 시간</label>
+              <input type="text" id="l_revisit_elapsed_time" placeholder="예: 58분" class="w-full border border-amber-200 dark:border-amber-800 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+            </div>
+          </div>
+        </div>
+
+        <!-- SUB 테마 정보 -->
+        <div class="bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/60 rounded-xl p-3 space-y-2.5">
+          <label for="l_has_sub" class="inline-flex items-center gap-2 font-bold text-indigo-900 dark:text-indigo-200 cursor-pointer select-none">
+            <input type="checkbox" id="l_has_sub" onchange="onSubToggle()" class="w-4 h-4 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500" />
+            <span>SUB 있음</span>
+          </label>
+          <div id="subFieldsWrap" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+            <div>
+              <label class="block font-semibold text-indigo-800 dark:text-indigo-300 mb-1">SUB 개수</label>
+              <input type="number" id="l_sub_count" min="0" placeholder="예: 1" class="w-full border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+            </div>
+            <div>
+              <label class="block font-semibold text-indigo-800 dark:text-indigo-300 mb-1">SUB 힌트</label>
+              <input type="number" id="l_sub_hints" min="0" placeholder="예: 0" class="w-full border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+            </div>
+            <div>
+              <label class="block font-semibold text-indigo-800 dark:text-indigo-300 mb-1">SUB 포함 플레이타임</label>
+              <input type="text" id="l_sub_playtime" placeholder="예: 75분" class="w-full border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm" />
+            </div>
+          </div>
+        </div>
+
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div>
             <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">만족도</label>
@@ -2908,7 +2952,7 @@
                       ${regionLabel ? `<span class="font-semibold text-blue-700 bg-blue-50 dark:bg-blue-950/60 dark:text-blue-300 px-2 py-0.5 rounded">${regionLabel}</span>` : ''}
                       ${parseThemeGenres(item._genre).map(g => `<span class="font-medium text-purple-700 bg-purple-50 dark:bg-purple-950/60 dark:text-purple-300 px-2 py-0.5 rounded">${escapeAttr(g)}</span>`).join('')}
                     </div>
-                    ${item.headcount != null ? `<span class="text-slate-400 shrink-0">${item.headcount}인</span>` : ''}
+                    ${(item.headcount != null || getRevisitData(item)) ? `<span class="text-slate-400 shrink-0">${escapeAttr(formatRevisitHeadcount(item))}</span>` : ''}
                   </div>
 
                   <div>
@@ -2920,8 +2964,8 @@
                     ${item.satisfaction != null ? `<span class="${getRatingColorClass(item.satisfaction)}"><i class="fa-solid fa-star text-amber-400 mr-0.5"></i>평점 <strong>${Number(item.satisfaction).toFixed(2)}</strong></span>` : ''}
                     ${item.perceived_difficulty != null ? `<span class="${getDifficultyColorClass(item.perceived_difficulty)}">체감난이도 <strong>${formatIntLevel(item.perceived_difficulty)}</strong></span>` : ''}
                     ${item.fear != null ? `<span class="${getFearColorClass(item.fear)}">공포도 <strong>${String(Number(item.fear))}</strong></span>` : ''}
-                    ${item.elapsed_time ? `<span>걸린시간 <strong>${item.elapsed_time}</strong></span>` : ''}
-                    ${item.used_hints != null ? `<span>힌트 <strong>${item.used_hints}</strong></span>` : ''}
+                    ${(item.elapsed_time || getRevisitData(item)) ? `<span>시간 <strong>${escapeAttr(formatRevisitTime(item))}</strong></span>` : ''}
+                    ${(item.used_hints != null || getRevisitData(item)) ? `<span>힌트 <strong>${escapeAttr(formatRevisitHints(item))}</strong></span>` : ''}
                   </div>
 
                   ${item.one_line_review ? `<p class="text-sm text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2.5 line-clamp-2 leading-relaxed">${item.one_line_review}</p>` : ''}
@@ -2948,9 +2992,9 @@
               <td class="py-2.5 px-3 font-bold whitespace-nowrap">${playNum}</td>
               <td class="py-2.5 px-3 whitespace-nowrap max-w-[160px] truncate" data-hover-tip="${escapeAttr(item._store || '')}">${escapeAttr(item._store || '-')}</td>
               <td class="py-2.5 px-3 font-bold whitespace-nowrap max-w-[260px] truncate ${getTitleTableFitClass(item._theme)}" data-hover-tip="${escapeAttr(item._theme || '')}">${!item._master ? `<span data-hover-tip="매칭되지 않음!" class="mr-1 cursor-help" aria-label="매칭되지 않음">⚠️</span>` : ''}${escapeAttr(item._theme || '-')}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap">${item.headcount != null ? item.headcount + '명' : '-'}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap">${item.used_hints ?? '-'}</td>
-              <td class="py-2.5 px-3 whitespace-nowrap">${escapeAttr(item.elapsed_time || '-')}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${escapeAttr(formatRevisitHeadcount(item))}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${escapeAttr(formatRevisitHints(item))}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${escapeAttr(formatRevisitTime(item))}</td>
               <td class="py-2.5 px-3 font-semibold ${getRatingColorClass(item.satisfaction)} whitespace-nowrap">${escapeAttr(satStr)}</td>
               <td class="py-2.5 px-3 font-semibold ${getDifficultyColorClass(item.perceived_difficulty)} whitespace-nowrap">${item.perceived_difficulty != null ? formatIntLevel(item.perceived_difficulty) : '-'}</td>
               <td class="py-2.5 px-3 whitespace-nowrap" title="자물쇠:장치 체감 비중">${escapeAttr(item.lock_device_ratio || '-')}</td>
@@ -3155,13 +3199,16 @@
           <p class="text-sm text-slate-700 dark:text-slate-200 whitespace-pre-line leading-relaxed">${escapeAttr(item.content || '등록된 상세 메모가 없습니다.')}</p>
         </div>
 
-        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2 flex-wrap">
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+          <div>${getSubData(item) ? `<button type="button" onclick="openSubInfoModal('${escapeAttr(item.id)}')" class="px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-sm font-bold inline-flex items-center gap-1.5 transition"><i class="fa-solid fa-layer-group"></i><span>[SUB 정보 열기]</span></button>` : ''}</div>
+          <div class="flex items-center gap-2 ml-auto flex-wrap">
           ${isAdminLoggedIn ? `
             <button type="button" onclick="closeModal('detailModal'); openIdeaModal('${escapeAttr(item.id)}');" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-sm font-semibold">수정</button>
             <button type="button" onclick="closeModal('detailModal'); deleteIdeaItem('${escapeAttr(item.id)}');" class="px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600 dark:text-rose-300 text-sm font-semibold">삭제</button>
           ` : ''}
           <button type="button" onclick="closeModal('detailModal')" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">닫기</button>
         </div>
+          </div>
       `;
 
       document.getElementById('detailModal').classList.remove('hidden');
@@ -4385,10 +4432,15 @@
       // Row 2: 인원추 / 만족도 / 난이도
       // Row 3: 자물쇠:장치 비중 / 활동성 / 공포도
       // Row 4: 문제만족도 / 스토리 / 인테리어
+      const rvData = getRevisitData(item);
+      const detailHeadcountVal = rvData ? formatRevisitHeadcount(item) : (item.headcount != null ? `${item.headcount}인` : null);
+      const detailHintsVal = rvData ? formatRevisitHints(item) : (item.used_hints != null ? `${item.used_hints}` : null);
+      const detailTimeVal = rvData ? `${formatRevisitTime(item)}${masterPlaytime ? ` / ${masterPlaytime}` : ''}` : combinedTimeValue;
+
       const logFields = [
-        { label: '인원', value: item.headcount != null ? `${item.headcount}명` : null, colorCls: '' },
-        { label: '힌트개수', value: item.used_hints != null ? `${item.used_hints}개` : null, colorCls: '' },
-        { label: '시간', value: combinedTimeValue, colorCls: '' },
+        { label: '인원', value: detailHeadcountVal, colorCls: '' },
+        { label: '힌트', value: detailHintsVal, colorCls: '' },
+        { label: '시간', value: detailTimeVal, colorCls: '' },
 
         { label: '👨‍👩‍👧‍👦 인원추', value: item.recommended_headcount, colorCls: '' },
         {
@@ -4699,6 +4751,192 @@
       box.classList.remove('hidden');
     }
 
+
+    const REVISIT_STORAGE_KEY = 'esc_room_zaegeon_revisit_map';
+
+    function getRevisitMap() {
+      try {
+        const raw = localStorage.getItem(REVISIT_STORAGE_KEY);
+        const obj = raw ? JSON.parse(raw) : {};
+        return (obj && typeof obj === 'object') ? obj : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveRevisitLocal(key, data) {
+      if (!key) return;
+      try {
+        const map = getRevisitMap();
+        if (data && data.is_revisit) {
+          map[String(key)] = data;
+        } else {
+          delete map[String(key)];
+        }
+        localStorage.setItem(REVISIT_STORAGE_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function getRevisitData(item) {
+      if (!item) return null;
+      const hasDb = item.is_revisit === true || item.is_revisit === 'true' ||
+        (item.revisit_headcount !== null && item.revisit_headcount !== undefined && String(item.revisit_headcount).trim() !== '') ||
+        (item.revisit_used_hints !== null && item.revisit_used_hints !== undefined && String(item.revisit_used_hints).trim() !== '') ||
+        (item.revisit_elapsed_time !== null && item.revisit_elapsed_time !== undefined && String(item.revisit_elapsed_time).trim() !== '');
+      if (hasDb) {
+        return {
+          is_revisit: true,
+          revisit_headcount: item.revisit_headcount ?? null,
+          revisit_used_hints: item.revisit_used_hints ?? null,
+          revisit_elapsed_time: item.revisit_elapsed_time ?? null
+        };
+      }
+      const map = getRevisitMap();
+      const byId = item.id !== undefined ? map[String(item.id)] : null;
+      if (byId && byId.is_revisit) return byId;
+      const byPlayNo = (item.play_no !== null && item.play_no !== undefined) ? map[`pno:${item.play_no}`] : null;
+      if (byPlayNo && byPlayNo.is_revisit) return byPlayNo;
+      return null;
+    }
+
+    function formatRevisitHeadcount(item) {
+      const rv = getRevisitData(item);
+      const base = (item.headcount !== null && item.headcount !== undefined && String(item.headcount).trim() !== '')
+        ? `${item.headcount}인`
+        : '-';
+      if (!rv) return base;
+      const second = (rv.revisit_headcount !== null && rv.revisit_headcount !== undefined && String(rv.revisit_headcount).trim() !== '')
+        ? `${rv.revisit_headcount}인`
+        : '-';
+      return `${base}(${second})`;
+    }
+
+    function formatRevisitHints(item) {
+      const rv = getRevisitData(item);
+      const base = (item.used_hints !== null && item.used_hints !== undefined && String(item.used_hints).trim() !== '')
+        ? String(item.used_hints)
+        : '-';
+      if (!rv) return base;
+      const second = (rv.revisit_used_hints !== null && rv.revisit_used_hints !== undefined && String(rv.revisit_used_hints).trim() !== '')
+        ? String(rv.revisit_used_hints)
+        : '-';
+      return `${base}(${second})`;
+    }
+
+    function formatRevisitTime(item) {
+      const rv = getRevisitData(item);
+      const base = (item.elapsed_time !== null && item.elapsed_time !== undefined && String(item.elapsed_time).trim() !== '')
+        ? String(item.elapsed_time).trim()
+        : '-';
+      if (!rv) return base;
+      const second = (rv.revisit_elapsed_time !== null && rv.revisit_elapsed_time !== undefined && String(rv.revisit_elapsed_time).trim() !== '')
+        ? String(rv.revisit_elapsed_time).trim()
+        : '-';
+      return `${base}(${second})`;
+    }
+
+    function onRevisitToggle() {
+      const chk = document.getElementById('l_is_revisit');
+      const wrap = document.getElementById('revisitFieldsWrap');
+      if (wrap) wrap.classList.toggle('hidden', !(chk && chk.checked));
+    }
+
+
+    const SUB_STORAGE_KEY = 'esc_room_zaegeon_sub_map';
+
+    function getSubMap() {
+      try {
+        const raw = localStorage.getItem(SUB_STORAGE_KEY);
+        const obj = raw ? JSON.parse(raw) : {};
+        return (obj && typeof obj === 'object') ? obj : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveSubLocal(key, data) {
+      if (!key) return;
+      try {
+        const map = getSubMap();
+        if (data && data.has_sub) {
+          map[String(key)] = data;
+        } else {
+          delete map[String(key)];
+        }
+        localStorage.setItem(SUB_STORAGE_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function getSubData(item) {
+      if (!item) return null;
+      const hasDb = item.has_sub === true || item.has_sub === 'true' ||
+        (item.sub_count !== null && item.sub_count !== undefined && String(item.sub_count).trim() !== '') ||
+        (item.sub_hints !== null && item.sub_hints !== undefined && String(item.sub_hints).trim() !== '') ||
+        (item.sub_playtime !== null && item.sub_playtime !== undefined && String(item.sub_playtime).trim() !== '');
+      if (hasDb) {
+        return {
+          has_sub: true,
+          sub_count: item.sub_count ?? null,
+          sub_hints: item.sub_hints ?? null,
+          sub_playtime: item.sub_playtime ?? null
+        };
+      }
+      const map = getSubMap();
+      const byId = item.id !== undefined ? map[String(item.id)] : null;
+      if (byId && byId.has_sub) return byId;
+      const byPlayNo = (item.play_no !== null && item.play_no !== undefined) ? map[`pno:${item.play_no}`] : null;
+      if (byPlayNo && byPlayNo.has_sub) return byPlayNo;
+      return null;
+    }
+
+    function onSubToggle() {
+      const chk = document.getElementById('l_has_sub');
+      const wrap = document.getElementById('subFieldsWrap');
+      if (wrap) wrap.classList.toggle('hidden', !(chk && chk.checked));
+    }
+
+    function openSubInfoModal(logId) {
+      const raw = allLogs.find(r => String(r.id) === String(logId));
+      if (!raw) return;
+      const item = enrichLogWithTheme(raw);
+      const sub = getSubData(item);
+      const subCountText = (sub?.sub_count !== null && sub?.sub_count !== undefined && String(sub.sub_count).trim() !== '') ? `${sub.sub_count}개` : '-';
+      const subHintsText = (sub?.sub_hints !== null && sub?.sub_hints !== undefined && String(sub.sub_hints).trim() !== '') ? `${sub.sub_hints}개` : '-';
+      const subPlaytimeText = (sub?.sub_playtime !== null && sub?.sub_playtime !== undefined && String(sub.sub_playtime).trim() !== '') ? String(sub.sub_playtime).trim() : '-';
+
+      document.getElementById('detailModalContent').innerHTML = `
+        <div class="flex items-start justify-between gap-3 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-medium text-slate-500 dark:text-slate-400 truncate">${escapeAttr(item._store || '')}</p>
+            <h3 class="font-bold text-lg sm:text-xl truncate mt-0.5">${escapeAttr(item._theme || '')} · SUB 정보</h3>
+          </div>
+          <button type="button" onclick="closeModal('detailModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 rounded-xl p-3.5">
+            <span class="block text-xs font-semibold text-indigo-600 dark:text-indigo-300">SUB 개수</span>
+            <span class="block text-lg font-extrabold text-slate-900 dark:text-slate-100 mt-1">${escapeAttr(subCountText)}</span>
+          </div>
+          <div class="bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 rounded-xl p-3.5">
+            <span class="block text-xs font-semibold text-indigo-600 dark:text-indigo-300">SUB 힌트</span>
+            <span class="block text-lg font-extrabold text-slate-900 dark:text-slate-100 mt-1">${escapeAttr(subHintsText)}</span>
+          </div>
+          <div class="bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 rounded-xl p-3.5">
+            <span class="block text-xs font-semibold text-indigo-600 dark:text-indigo-300">SUB 포함 플레이타임</span>
+            <span class="block text-lg font-extrabold text-slate-900 dark:text-slate-100 mt-1">${escapeAttr(subPlaytimeText)}</span>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
+          <button type="button" onclick="openCombinedDetailModal('${escapeAttr(item.id)}')" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-sm font-semibold">플레이 기록으로 돌아가기</button>
+          <button type="button" onclick="closeModal('detailModal')" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">닫기</button>
+        </div>
+      `;
+      document.getElementById('detailModal').classList.remove('hidden');
+      resetModalScrollTop('detailModal');
+    }
+
     function openLogModal(editId = null) {
       if (!isAdminLoggedIn) {
         showToast('관리자 로그인 후 이용할 수 있습니다.', true);
@@ -4723,6 +4961,20 @@
           const el = document.getElementById(`l_${col}`);
           if (el) el.value = target[col] ?? '';
         });
+        const rv = getRevisitData(target);
+        const rvChk = document.getElementById('l_is_revisit');
+        if (rvChk) rvChk.checked = !!(rv && rv.is_revisit);
+        document.getElementById('l_revisit_headcount').value = rv?.revisit_headcount ?? '';
+        document.getElementById('l_revisit_used_hints').value = rv?.revisit_used_hints ?? '';
+        document.getElementById('l_revisit_elapsed_time').value = rv?.revisit_elapsed_time ?? '';
+        onRevisitToggle();
+        const sub = getSubData(target);
+        const subChk = document.getElementById('l_has_sub');
+        if (subChk) subChk.checked = !!(sub && sub.has_sub);
+        document.getElementById('l_sub_count').value = sub?.sub_count ?? '';
+        document.getElementById('l_sub_hints').value = sub?.sub_hints ?? '';
+        document.getElementById('l_sub_playtime').value = sub?.sub_playtime ?? '';
+        onSubToggle();
       } else {
         document.getElementById('logModalTitle').textContent = '플레이 기록 추가';
         populateThemeSelectOptions('');
@@ -4734,6 +4986,18 @@
         const maxGlobalNo = allLogs.reduce((mx, r) => Math.max(mx, Number(r.play_no) || 0), allLogs.length);
         const pEl = document.getElementById('l_play_no');
         if (pEl) pEl.value = maxGlobalNo + 1;
+        const rvChk = document.getElementById('l_is_revisit');
+        if (rvChk) rvChk.checked = false;
+        document.getElementById('l_revisit_headcount').value = '';
+        document.getElementById('l_revisit_used_hints').value = '';
+        document.getElementById('l_revisit_elapsed_time').value = '';
+        onRevisitToggle();
+        const subChk = document.getElementById('l_has_sub');
+        if (subChk) subChk.checked = false;
+        document.getElementById('l_sub_count').value = '';
+        document.getElementById('l_sub_hints').value = '';
+        document.getElementById('l_sub_playtime').value = '';
+        onSubToggle();
       }
 
       document.getElementById('logModal').classList.remove('hidden');
@@ -4770,6 +5034,14 @@
           story: numOrNull(document.getElementById('l_story').value),
           interior: numOrNull(document.getElementById('l_interior').value),
           one_line_review: strOrNull(document.getElementById('l_one_line_review').value),
+          is_revisit: !!document.getElementById('l_is_revisit')?.checked,
+          revisit_headcount: document.getElementById('l_is_revisit')?.checked ? numOrNull(document.getElementById('l_revisit_headcount').value) : null,
+          revisit_used_hints: document.getElementById('l_is_revisit')?.checked ? numOrNull(document.getElementById('l_revisit_used_hints').value) : null,
+          revisit_elapsed_time: document.getElementById('l_is_revisit')?.checked ? strOrNull(document.getElementById('l_revisit_elapsed_time').value) : null,
+          has_sub: !!document.getElementById('l_has_sub')?.checked,
+          sub_count: document.getElementById('l_has_sub')?.checked ? numOrNull(document.getElementById('l_sub_count').value) : null,
+          sub_hints: document.getElementById('l_has_sub')?.checked ? numOrNull(document.getElementById('l_sub_hints').value) : null,
+          sub_playtime: document.getElementById('l_has_sub')?.checked ? strOrNull(document.getElementById('l_sub_playtime').value) : null,
           updated_at: new Date().toISOString()
         };
 
@@ -4782,18 +5054,41 @@
         };
 
         let { error } = await execLogWrite(payload);
-        if (error && (error.code === 'PGRST204' || /play_no|played_at|column .* does not exist|schema cache/i.test(error.message || ''))) {
+        const rvSaveData = {
+          is_revisit: payload.is_revisit,
+          revisit_headcount: payload.revisit_headcount,
+          revisit_used_hints: payload.revisit_used_hints,
+          revisit_elapsed_time: payload.revisit_elapsed_time
+        };
+        if (editId) saveRevisitLocal(editId, rvSaveData);
+        if (payload.play_no !== null && payload.play_no !== undefined) saveRevisitLocal(`pno:${payload.play_no}`, rvSaveData);
+
+        const subSaveData = {
+          has_sub: payload.has_sub,
+          sub_count: payload.sub_count,
+          sub_hints: payload.sub_hints,
+          sub_playtime: payload.sub_playtime
+        };
+        if (editId) saveSubLocal(editId, subSaveData);
+        if (payload.play_no !== null && payload.play_no !== undefined) saveSubLocal(`pno:${payload.play_no}`, subSaveData);
+
+        if (error && (error.code === 'PGRST204' || /has_sub|sub_|is_revisit|revisit_|play_no|played_at|column .* does not exist|schema cache/i.test(error.message || ''))) {
           const fallbackLogPayload = { ...payload };
-          delete fallbackLogPayload.play_no;
-          delete fallbackLogPayload.played_at;
-          const retryLog = await execLogWrite(fallbackLogPayload);
-          error = retryLog.error;
-          if (!error) {
-            showToast('저장되었습니다. (DB의 play_no 컬럼 추가 후 플레이번호가 함께 저장됩니다)');
-            closeModal('logModal');
-            await loadAllData();
-            return;
+          delete fallbackLogPayload.has_sub;
+          delete fallbackLogPayload.sub_count;
+          delete fallbackLogPayload.sub_hints;
+          delete fallbackLogPayload.sub_playtime;
+          delete fallbackLogPayload.is_revisit;
+          delete fallbackLogPayload.revisit_headcount;
+          delete fallbackLogPayload.revisit_used_hints;
+          delete fallbackLogPayload.revisit_elapsed_time;
+          let retryLog = await execLogWrite(fallbackLogPayload);
+          if (retryLog.error && (retryLog.error.code === 'PGRST204' || /play_no|played_at/i.test(retryLog.error.message || ''))) {
+            delete fallbackLogPayload.play_no;
+            delete fallbackLogPayload.played_at;
+            retryLog = await execLogWrite(fallbackLogPayload);
           }
+          error = retryLog.error;
         }
         if (error) throw error;
         showToast(editId ? '플레이 기록이 수정되었습니다.' : '새 플레이 기록이 저장되었습니다.');
