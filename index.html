@@ -1,3 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>esc-room-zaegeon · 방탈출 통계 & 리뷰 아카이브</title>
+  <!-- ESC 파비콘 설정: 업로드한 이미지 파일을 프로젝트 루트에 favicon.png로 저장해 사용 -->
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./favicon.png" />
+  <link rel="shortcut icon" href="./favicon.png" />
+  <link rel="apple-touch-icon" href="./favicon.png" />
+  <script>
+    (function() {
+      try {
+        const savedTheme = localStorage.getItem('esc_room_zaegeon_dark');
+        if (savedTheme === '1') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class'
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+    html {
+      font-size: 16px;
+    }
+    html, body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+      font-size: 16px;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: clip;
+      -webkit-text-size-adjust: 100%;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .fa-solid, .fa-regular, .fa-brands { display: inline-block; line-height: 1; vertical-align: -0.125em; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 3px; }
+    .dark ::-webkit-scrollbar-thumb { background: #475569; }
+    .hover-tip-wrap { position: relative; display: inline-flex; align-items: center; }
+    .hover-tip-box {
+      position: fixed;
+      z-index: 90;
+      pointer-events: none;
       padding: 6px 10px;
       border-radius: 8px;
       font-size: 12.5px;
@@ -170,14 +224,14 @@
         <div class="flex flex-col gap-3">
           <div class="w-full relative min-w-0">
             <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="themeSearchKeyword" oninput="toggleSearchClearBtn('themeSearchKeyword'); themesCurrentPage = 1; renderThemesTab()" placeholder="테마명, 매장, 지역, 세부지역 검색..." class="w-full pl-9 pr-9 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm sm:text-base focus:outline-none focus:border-blue-500" />
+            <input type="text" id="themeSearchKeyword" oninput="toggleSearchClearBtn('themeSearchKeyword'); renderThemesTab()" placeholder="테마명, 매장, 지역, 세부지역 검색..." class="w-full pl-9 pr-9 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm sm:text-base focus:outline-none focus:border-blue-500" />
             <button type="button" id="themeSearchKeywordClear" onclick="clearSearchInput('themeSearchKeyword')" title="검색어 삭제" aria-label="검색어 삭제" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition"><i class="fa-solid fa-xmark text-xs"></i></button>
           </div>
 
           <div class="flex items-center justify-between gap-2 flex-wrap min-w-0 max-w-full">
             <div class="flex items-center gap-2 flex-wrap min-w-0 max-w-full">
             <!-- 5. 영업 상태 필터: 기본 표기 '상태', 목록 최상단 '전체' -->
-            <select id="themeFilterStatus" onchange="themesCurrentPage = 1; renderThemesTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold bg-slate-50 dark:bg-slate-800">
+            <select id="themeFilterStatus" onchange="renderThemesTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold bg-slate-50 dark:bg-slate-800">
               <option value="" hidden>상태</option>
               <option value="all">전체</option>
               <option value="active" selected>영업중</option>
@@ -191,19 +245,19 @@
             </select>
 
             <!-- 7. 세부지역 필터: 지역 선택 후 활성화, 기본 표기 '세부지역', 목록 최상단 '전체' -->
-            <select id="themeFilterSubRegion" onchange="themesCurrentPage = 1; renderThemesTab()" disabled title="지역을 먼저 선택해 주세요" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold bg-slate-50 dark:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed">
+            <select id="themeFilterSubRegion" onchange="renderThemesTab()" disabled title="지역을 먼저 선택해 주세요" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold bg-slate-50 dark:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed">
               <option value="" selected hidden>세부지역</option>
               <option value="ALL">전체</option>
             </select>
 
             <!-- 8. 장르 필터: 기본 표기 '장르', 목록 최상단 '전체' -->
-            <select id="themeFilterGenre" onchange="themesCurrentPage = 1; renderThemesTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold bg-slate-50 dark:bg-slate-800">
+            <select id="themeFilterGenre" onchange="renderThemesTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold bg-slate-50 dark:bg-slate-800">
               <option value="" selected hidden>장르</option>
               <option value="ALL">전체</option>
             </select>
 
             <!-- 공포도 필터: 기본 표기 '공포도', 목록 최상단 '전체' -->
-            <select id="themeFilterFear" onchange="themesCurrentPage = 1; renderThemesTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold bg-slate-50 dark:bg-slate-800">
+            <select id="themeFilterFear" onchange="renderThemesTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold bg-slate-50 dark:bg-slate-800">
               <option value="" selected hidden>공포도</option>
               <option value="ALL">전체</option>
               <option value="0">0점 (없음)</option>
@@ -215,7 +269,7 @@
             </select>
 
             <!-- 혼방가 O/X 필터 -->
-            <select id="themeFilterSoloRoom" onchange="themesCurrentPage = 1; renderThemesTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold bg-slate-50 dark:bg-slate-800">
+            <select id="themeFilterSoloRoom" onchange="renderThemesTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold bg-slate-50 dark:bg-slate-800">
               <option value="" selected hidden>혼방가</option>
               <option value="ALL">전체</option>
               <option value="O">혼방가 O</option>
@@ -224,7 +278,7 @@
 
             <!-- 9. 정렬 필터 (평점 / 난이도 / 공포도 / 오픈일자 / 테마명) + 오름차순/내림차순 버튼 -->
             <div class="inline-flex items-center gap-1">
-              <select id="themeSortField" onchange="themesCurrentPage = 1; renderThemesTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold bg-slate-50 dark:bg-slate-800">
+              <select id="themeSortField" onchange="renderThemesTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold bg-slate-50 dark:bg-slate-800">
                 <option value="rating">평점</option>
                 <option value="difficulty">난이도</option>
                 <option value="fear">공포도</option>
@@ -252,7 +306,7 @@
 
         <!-- 4. 문구 삭제 후 건수 및 필터 초기화만 깔끔하게 유지 -->
         <div class="flex items-center justify-between text-sm text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800">
-          <span>조회 결과: <strong id="filteredThemesCount" class="text-slate-800 dark:text-slate-200">0</strong>건 · 페이지 <strong id="themesPageIndicator" class="text-slate-800 dark:text-slate-200">1 / 1</strong></span>
+          <span>조회 결과: <strong id="filteredThemesCount" class="text-slate-800 dark:text-slate-200">0</strong>건</span>
 
         </div>
       </section>
@@ -261,14 +315,12 @@
       <section id="themesCardView" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pb-10"></section>
 
       <!-- 정보 표 뷰 (10. 고유 ID 미노출, 필터/정렬 순번 표시) -->
-      <section id="themesTableView" class="sticky-table-wrap bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+      <section id="themesTableView" class="sticky-table-wrap bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm mb-10">
         <table class="w-full min-w-full sm:min-w-[820px] text-left text-sm sm:text-base">
           <thead id="themesTableHead" class="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold"></thead>
           <tbody id="themesTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
         </table>
       </section>
-
-      <div id="themesPaginationBar" class="flex items-center justify-center gap-1.5 flex-wrap pb-10"></div>
     </div>
 
     <!-- ======================================================= -->
@@ -1853,15 +1905,13 @@
       }
     }
 
-    const THEME_LIST_COLUMNS = 'id,theme_code,poster_url,region,sub_region,store_name,theme_name,genre,rating,difficulty,fear,price_info,playtime,water_solo_price,solo_room_price,open_date,closed_date,homepage_url,booking_date';
-
-    async function fetchAllRowsPaged(tableName, orderCol = 'id', ascending = true, pageSize = 1000, selectCols = '*') {
+    async function fetchAllRowsPaged(tableName, orderCol = 'id', ascending = true, pageSize = 1000) {
       const allRows = [];
       let from = 0;
       while (true) {
         const { data, error } = await sbClient
           .from(tableName)
-          .select(selectCols)
+          .select('*')
           .order(orderCol, { ascending })
           .range(from, from + pageSize - 1);
         if (error) throw error;
@@ -1876,7 +1926,7 @@
     async function loadAllData() {
       try {
         const [themesData, logsData, ideasData, newsData] = await Promise.all([
-          fetchAllRowsPaged(THEMES_TABLE, 'theme_code', true, 1000, THEME_LIST_COLUMNS),
+          fetchAllRowsPaged(THEMES_TABLE, 'theme_code', true, 1000),
           fetchAllRowsPaged(LOGS_TABLE, 'created_at', false, 1000),
           safeOptionalSelect(IDEAS_TABLE, 'created_at', false),
           safeOptionalSelect(NEWS_TABLE, 'created_at', false)
@@ -1991,7 +2041,7 @@
     function onFilterRegionChange(prefix) {
       const regVal = document.getElementById(prefix === 'theme' ? 'themeFilterRegion' : 'logFilterRegion').value;
       updateSubRegionFilterOptions(prefix, regVal);
-      if (prefix === 'theme') { themesCurrentPage = 1; renderThemesTab(); }
+      if (prefix === 'theme') renderThemesTab();
       else { logsCurrentPage = 1; renderLogsTab(); }
     }
 
@@ -2189,7 +2239,6 @@
       if (soloEl) soloEl.value = '';
       document.getElementById('themeSortField').value = 'rating';
       themeSortDir = 'desc';
-      themesCurrentPage = 1;
       syncSortDirButtons();
       renderThemesTab();
     }
@@ -2250,48 +2299,6 @@
           }).join('')}
         </tr>
       `;
-    }
-
-    function goThemesPage(page) {
-      themesCurrentPage = Math.max(1, Number(page) || 1);
-      renderThemesTab();
-      const wrap = document.getElementById('themesTableView');
-      if (wrap) wrap.scrollTop = 0;
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function renderThemesPagination(totalPages) {
-      const bar = document.getElementById('themesPaginationBar');
-      if (!bar) return;
-      if (totalPages <= 1) {
-        bar.innerHTML = '';
-        return;
-      }
-      const maxButtons = 5;
-      let startPage = Math.max(1, themesCurrentPage - Math.floor(maxButtons / 2));
-      let endPage = Math.min(totalPages, startPage + maxButtons - 1);
-      if (endPage - startPage + 1 < maxButtons) {
-        startPage = Math.max(1, endPage - maxButtons + 1);
-      }
-      let html = `
-        <button type="button" onclick="goThemesPage(${themesCurrentPage - 1})" ${themesCurrentPage <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-          <i class="fa-solid fa-chevron-left"></i>
-        </button>
-      `;
-      for (let p = startPage; p <= endPage; p++) {
-        const active = p === themesCurrentPage;
-        html += `
-          <button type="button" onclick="goThemesPage(${p})" class="min-w-[36px] px-3 py-1.5 rounded-xl text-sm font-bold transition ${active ? 'bg-slate-900 dark:bg-blue-600 text-white shadow-2xs' : 'border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'}">
-            ${p}
-          </button>
-        `;
-      }
-      html += `
-        <button type="button" onclick="goThemesPage(${themesCurrentPage + 1})" ${themesCurrentPage >= totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-          <i class="fa-solid fa-chevron-right"></i>
-        </button>
-      `;
-      bar.innerHTML = html;
     }
 
     function renderThemesTab() {
@@ -2378,27 +2385,17 @@
         return String(a.theme_name || '').localeCompare(String(b.theme_name || ''), 'ko') * dirMul;
       });
 
-      const totalThemeCount = list.length;
-      const totalThemePages = Math.max(1, Math.ceil(totalThemeCount / THEMES_PAGE_SIZE));
-      if (themesCurrentPage > totalThemePages) themesCurrentPage = totalThemePages;
-      if (themesCurrentPage < 1) themesCurrentPage = 1;
-      const themeStartIdx = (themesCurrentPage - 1) * THEMES_PAGE_SIZE;
-      const themePageList = list.slice(themeStartIdx, themeStartIdx + THEMES_PAGE_SIZE);
-
-      document.getElementById('filteredThemesCount').textContent = totalThemeCount;
-      const themesPageIndEl = document.getElementById('themesPageIndicator');
-      if (themesPageIndEl) themesPageIndEl.textContent = `${themesCurrentPage} / ${totalThemePages}`;
-      renderThemesPagination(totalThemePages);
+      document.getElementById('filteredThemesCount').textContent = list.length;
       syncStickyTableOffsets();
 
       if (themeViewMode === 'card') {
         const container = document.getElementById('themesCardView');
-        if (themePageList.length === 0) {
+        if (list.length === 0) {
           container.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-sm text-slate-400">등록된 테마 정보가 없습니다.</div>`;
           return;
         }
-        container.innerHTML = themePageList.map((t, idx) => {
-          const orderNum = themeStartIdx + idx + 1;
+        container.innerHTML = list.map((t, idx) => {
+          const orderNum = idx + 1;
           const closed = isThemeClosed(t);
           const hasLog = hasPlayLogForTheme(t);
           const cardBgCls = closed
@@ -2450,12 +2447,12 @@
         }).join('');
       } else {
         const tbody = document.getElementById('themesTableBody');
-        if (themePageList.length === 0) {
+        if (list.length === 0) {
           tbody.innerHTML = `<tr><td colspan="12" class="py-8 text-center text-slate-400">등록된 테마 정보가 없습니다.</td></tr>`;
           return;
         }
-        tbody.innerHTML = themePageList.map((t, idx) => {
-          const orderNum = themeStartIdx + idx + 1;
+        tbody.innerHTML = list.map((t, idx) => {
+          const orderNum = idx + 1;
           const closed = isThemeClosed(t);
           const hasLog = hasPlayLogForTheme(t);
           const rowCls = closed
@@ -3361,8 +3358,6 @@
     // =========================================================
     // TAB 4: 새 소식 탭 (이벤트, 신규, 폐업, 운영변경, 기타 게시판 표 + 상세 보기 + 10개 페이지네이션)
     // =========================================================
-    const THEMES_PAGE_SIZE = 50;
-    let themesCurrentPage = 1;
     const LOGS_PAGE_SIZE = 50;
     let logsCurrentPage = 1;
     const NEWS_PAGE_SIZE = 10;
@@ -4860,19 +4855,9 @@
       input.focus();
     }
 
-    async function openThemeInfoModal(rowId) {
-      let t = allThemes.find(item => String(item.id) === String(rowId));
+    function openThemeInfoModal(rowId) {
+      const t = allThemes.find(item => String(item.id) === String(rowId));
       if (!t) return;
-      if (!('synopsis' in t) || !('price_memo' in t)) {
-        try {
-          const { data } = await sbClient.from(THEMES_TABLE).select('*').eq('id', rowId).maybeSingle();
-          if (data) {
-            t = { ...t, ...data };
-            const idx = allThemes.findIndex(item => String(item.id) === String(rowId));
-            if (idx >= 0) allThemes[idx] = t;
-          }
-        } catch (e) {}
-      }
 
       const avgRating = getThemeAvgRating(t);
       const avgDiff = getThemeAvgDifficulty(t);
@@ -5026,18 +5011,8 @@
       const fields = ['region', 'rating', 'difficulty', 'fear', 'store_name', 'theme_name', 'open_date', 'closed_date', 'price_info', 'playtime', 'water_solo_price', 'solo_room_price', 'price_memo', 'booking_date', 'homepage_url', 'synopsis'];
 
       if (editRowId) {
-        let target = allThemes.find(t => String(t.id) === String(editRowId));
+        const target = allThemes.find(t => String(t.id) === String(editRowId));
         if (!target) return;
-        if (!('synopsis' in target) || !('price_memo' in target)) {
-          try {
-            const { data } = await sbClient.from(THEMES_TABLE).select('*').eq('id', editRowId).maybeSingle();
-            if (data) {
-              target = { ...target, ...data };
-              const idx = allThemes.findIndex(item => String(item.id) === String(editRowId));
-              if (idx >= 0) allThemes[idx] = target;
-            }
-          } catch (e) {}
-        }
         document.getElementById('themeModalTitle').textContent = '정보 수정';
         fields.forEach(col => {
           const el = document.getElementById(`t_${col}`);
