@@ -4538,29 +4538,37 @@
       `;
 
       const subData = getSubData(item);
+      const subCountStr = (subData?.sub_count !== null && subData?.sub_count !== undefined && String(subData.sub_count).trim() !== '') ? String(subData.sub_count).trim() : '-';
+      const subTotalStr = (subData?.sub_total !== null && subData?.sub_total !== undefined && String(subData.sub_total).trim() !== '') ? String(subData.sub_total).trim() : '-';
+      const subCountCombined = (subCountStr === '-' && subTotalStr === '-') ? '-' : `${subCountStr}/${subTotalStr}`;
+      const subHintRaw = (subData?.sub_hints !== null && subData?.sub_hints !== undefined && String(subData.sub_hints).trim() !== '') ? String(subData.sub_hints).trim() : '';
+      const subHintDisplay = (!subHintRaw || Number(subHintRaw) === 0) ? '-' : `${subHintRaw}개`;
+      const subTimeRaw = (subData?.sub_playtime !== null && subData?.sub_playtime !== undefined && String(subData.sub_playtime).trim() !== '') ? String(subData.sub_playtime).trim() : '';
+      const subTimeDisplay = subTimeRaw
+        ? (masterPlaytime ? `${subTimeRaw} / ${masterPlaytime}` : subTimeRaw)
+        : (masterPlaytime ? `- / ${masterPlaytime}` : '-');
+
       const subAccordionHtml = subData ? `
         <div class="rounded-xl border border-indigo-200/80 dark:border-indigo-800/70 bg-indigo-50/50 dark:bg-indigo-950/30 overflow-hidden">
           <button type="button" onclick="toggleSubAccordion()" id="subAccordionBtn" aria-expanded="false" class="w-full py-2 px-3 text-indigo-700 dark:text-indigo-300 text-xs font-bold flex items-center justify-between gap-1.5 hover:bg-indigo-100/70 dark:hover:bg-indigo-900/50 transition">
-            <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-layer-group"></i><span>[서브]</span></span>
+            <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-layer-group"></i><span>서브</span></span>
             <i id="subAccordionIcon" class="fa-solid fa-chevron-down text-[11px] transition-transform duration-200"></i>
           </button>
           <div id="subAccordionBody" class="hidden px-3 pb-3 pt-1.5 border-t border-indigo-200/70 dark:border-indigo-800/60 space-y-2 text-xs">
-            <div class="grid grid-cols-2 gap-1.5">
-              <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900">
-                <span class="block text-[10px] font-semibold text-indigo-500">서브 개수</span>
-                <span class="font-extrabold text-slate-900 dark:text-slate-100">${(subData.sub_count !== null && subData.sub_count !== undefined && String(subData.sub_count).trim() !== '') ? escapeAttr(subData.sub_count) + '개' : '-'}</span>
+            <div class="space-y-1.5">
+              <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900 flex items-center justify-between gap-2">
+                <span class="text-[10px] font-semibold text-indigo-500">서브 개수</span>
+                <span class="font-extrabold text-slate-900 dark:text-slate-100">${escapeAttr(subCountCombined)}</span>
               </div>
-              <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900">
-                <span class="block text-[10px] font-semibold text-indigo-500">서브 총 개수</span>
-                <span class="font-extrabold text-slate-900 dark:text-slate-100">${(subData.sub_total !== null && subData.sub_total !== undefined && String(subData.sub_total).trim() !== '') ? escapeAttr(subData.sub_total) + '개' : '-'}</span>
-              </div>
-              <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900">
-                <span class="block text-[10px] font-semibold text-indigo-500">힌트</span>
-                <span class="font-extrabold text-slate-900 dark:text-slate-100">${(subData.sub_hints !== null && subData.sub_hints !== undefined && String(subData.sub_hints).trim() !== '') ? escapeAttr(subData.sub_hints) + '개' : '-'}</span>
-              </div>
-              <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900">
-                <span class="block text-[10px] font-semibold text-indigo-500">시간</span>
-                <span class="font-extrabold text-slate-900 dark:text-slate-100">${(subData.sub_playtime !== null && subData.sub_playtime !== undefined && String(subData.sub_playtime).trim() !== '') ? escapeAttr(String(subData.sub_playtime).trim()) : '-'}</span>
+              <div class="grid grid-cols-2 gap-1.5">
+                <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900">
+                  <span class="block text-[10px] font-semibold text-indigo-500">힌트</span>
+                  <span class="font-extrabold text-slate-900 dark:text-slate-100">${escapeAttr(subHintDisplay)}</span>
+                </div>
+                <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900">
+                  <span class="block text-[10px] font-semibold text-indigo-500">시간</span>
+                  <span class="font-extrabold text-slate-900 dark:text-slate-100">${escapeAttr(subTimeDisplay)}</span>
+                </div>
               </div>
             </div>
             ${(subData.sub_rmk && String(subData.sub_rmk).trim() !== '') ? `
