@@ -2801,7 +2801,10 @@
         startPage = Math.max(1, endPage - maxButtons + 1);
       }
       let html = `
-        <button type="button" onclick="goLogsPage(${logsCurrentPage - 1})" ${logsCurrentPage <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+        <button type="button" onclick="goLogsPage(1)" title="최초 페이지" ${logsCurrentPage <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+          <i class="fa-solid fa-angles-left"></i>
+        </button>
+        <button type="button" onclick="goLogsPage(${logsCurrentPage - 1})" title="이전 페이지" ${logsCurrentPage <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 transition">
           <i class="fa-solid fa-chevron-left"></i>
         </button>
       `;
@@ -2814,8 +2817,11 @@
         `;
       }
       html += `
-        <button type="button" onclick="goLogsPage(${logsCurrentPage + 1})" ${logsCurrentPage >= totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+        <button type="button" onclick="goLogsPage(${logsCurrentPage + 1})" title="다음 페이지" ${logsCurrentPage >= totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 transition">
           <i class="fa-solid fa-chevron-right"></i>
+        </button>
+        <button type="button" onclick="goLogsPage(${totalPages})" title="최종 페이지" ${logsCurrentPage >= totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+          <i class="fa-solid fa-angles-right"></i>
         </button>
       `;
       bar.innerHTML = html;
@@ -5191,6 +5197,18 @@
         };
 
         const editId = document.getElementById('editLogId').value;
+        if (payload.play_no !== null && payload.play_no !== undefined) {
+          const dupLog = allLogs.find(l =>
+            l.play_no !== null && l.play_no !== undefined &&
+            Number(l.play_no) === Number(payload.play_no) &&
+            String(l.id) !== String(editId || '')
+          );
+          if (dupLog) {
+            showToast(`이미 사용 중인 플레이번호(${payload.play_no})입니다. 다른 번호를 입력해 주세요.`, true);
+            btn.disabled = false;
+            return;
+          }
+        }
         const execLogWrite = async (dataObj) => {
           if (editId) {
             return await sbClient.from(LOGS_TABLE).update(dataObj).eq('id', editId);
