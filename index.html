@@ -405,6 +405,14 @@
               <option value="5">5점 이하</option>
             </select>
 
+            <!-- 서브 유무 필터: 기본 표기 '서브 유무', 목록 최상단 '전체' -->
+            <select id="logFilterSub" onchange="logsCurrentPage = 1; renderLogsTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold bg-slate-50 dark:bg-slate-800">
+              <option value="" selected hidden>서브 유무</option>
+              <option value="ALL">전체</option>
+              <option value="Y">서브 있음</option>
+              <option value="N">서브 없음</option>
+            </select>
+
             <!-- 9. 정렬 필터 (평점 / 난이도 / 공포도 / 오픈일자 / 테마명) + 오름차순/내림차순 버튼 -->
             <div class="inline-flex items-center gap-1">
               <select id="logSortField" onchange="logsCurrentPage = 1; renderLogsTab()" class="border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-semibold bg-slate-50 dark:bg-slate-800">
@@ -2682,6 +2690,8 @@
       updateSubRegionFilterOptions('log', '');
       document.getElementById('logFilterGenre').value = '';
       document.getElementById('logFilterFear').value = '';
+      const subFilterEl = document.getElementById('logFilterSub');
+      if (subFilterEl) subFilterEl.value = '';
       document.getElementById('logSortField').value = 'rating';
       logSortDir = 'asc';
       logsCurrentPage = 1;
@@ -2831,6 +2841,9 @@
         if (subReg && subReg !== 'ALL' && item._sub_region !== subReg) return false;
         if (gen && gen !== 'ALL' && !parseThemeGenres(item._genre).includes(gen)) return false;
         if (!matchesFearFilter(item.fear, fearFilter)) return false;
+        const subFilter = document.getElementById('logFilterSub')?.value || '';
+        if (subFilter === 'Y' && !hasSubExists(item)) return false;
+        if (subFilter === 'N' && hasSubExists(item)) return false;
         if (logTierFilter === 'UNMATCHED') {
           if (item._master) return false;
         } else if (logTierFilter && logTierFilter !== 'ALL' && getLogTierKey(item.satisfaction) !== logTierFilter) {
@@ -4548,35 +4561,43 @@
         ? (masterPlaytime ? `${subTimeRaw} / ${masterPlaytime}` : subTimeRaw)
         : (masterPlaytime ? `- / ${masterPlaytime}` : '-');
 
+      const remarkOnly = isRemarkOnlySub(subData);
       const subAccordionHtml = subData ? `
         <div class="rounded-xl border border-indigo-200/80 dark:border-indigo-800/70 bg-indigo-50/50 dark:bg-indigo-950/30 overflow-hidden">
           <button type="button" onclick="toggleSubAccordion()" id="subAccordionBtn" aria-expanded="false" class="w-full py-2 px-3 text-indigo-700 dark:text-indigo-300 text-xs font-bold flex items-center justify-between gap-1.5 hover:bg-indigo-100/70 dark:hover:bg-indigo-900/50 transition">
-            <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-layer-group"></i><span>서브</span></span>
+            <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-layer-group"></i><span>추가 정보</span></span>
             <i id="subAccordionIcon" class="fa-solid fa-chevron-down text-[11px] transition-transform duration-200"></i>
           </button>
           <div id="subAccordionBody" class="hidden px-3 pb-3 pt-1.5 border-t border-indigo-200/70 dark:border-indigo-800/60 space-y-2 text-xs">
-            <div class="space-y-1.5">
-              <div class="grid grid-cols-2 gap-1.5">
-                <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900">
-                  <span class="block text-[10px] font-semibold text-indigo-500">서브 개수</span>
-                  <span class="font-extrabold text-slate-900 dark:text-slate-100">${escapeAttr(subCountCombined)}</span>
-                </div>
-                <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900">
-                  <span class="block text-[10px] font-semibold text-indigo-500">힌트</span>
-                  <span class="font-extrabold text-slate-900 dark:text-slate-100">${escapeAttr(subHintDisplay)}</span>
-                </div>
-              </div>
-              <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900 flex items-center justify-between gap-2">
-                <span class="text-[10px] font-semibold text-indigo-500">시간</span>
-                <span class="font-extrabold text-slate-900 dark:text-slate-100">${escapeAttr(subTimeDisplay)}</span>
-              </div>
-            </div>
-            ${(subData.sub_rmk && String(subData.sub_rmk).trim() !== '') ? `
+            ${remarkOnly ? `
               <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900 space-y-0.5">
                 <span class="block text-[10px] font-semibold text-indigo-500">비고</span>
                 <p class="text-slate-800 dark:text-slate-100 whitespace-pre-line leading-relaxed">${escapeAttr(String(subData.sub_rmk).trim())}</p>
               </div>
-            ` : ''}
+            ` : `
+              <div class="space-y-1.5">
+                <div class="grid grid-cols-2 gap-1.5">
+                  <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900">
+                    <span class="block text-[10px] font-semibold text-indigo-500">서브 개수</span>
+                    <span class="font-extrabold text-slate-900 dark:text-slate-100">${escapeAttr(subCountCombined)}</span>
+                  </div>
+                  <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900">
+                    <span class="block text-[10px] font-semibold text-indigo-500">힌트</span>
+                    <span class="font-extrabold text-slate-900 dark:text-slate-100">${escapeAttr(subHintDisplay)}</span>
+                  </div>
+                </div>
+                <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900 flex items-center justify-between gap-2">
+                  <span class="text-[10px] font-semibold text-indigo-500">시간</span>
+                  <span class="font-extrabold text-slate-900 dark:text-slate-100">${escapeAttr(subTimeDisplay)}</span>
+                </div>
+              </div>
+              ${(subData.sub_rmk && String(subData.sub_rmk).trim() !== '') ? `
+                <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900 space-y-0.5">
+                  <span class="block text-[10px] font-semibold text-indigo-500">비고</span>
+                  <p class="text-slate-800 dark:text-slate-100 whitespace-pre-line leading-relaxed">${escapeAttr(String(subData.sub_rmk).trim())}</p>
+                </div>
+              ` : ''}
+            `}
           </div>
         </div>
       ` : '';
@@ -4605,7 +4626,10 @@
         ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-extrabold border bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/80 dark:text-amber-200 dark:border-amber-700 shrink-0">재방문</span>`
         : '';
 
-      const satTagHtml = (satBadge ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-extrabold border ${satBadge.cls} shrink-0">${satBadge.label}</span>` : '') + revisitBadgeHtml;
+      const subBadgeHtml = hasSubCounts(subData)
+        ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-extrabold border bg-indigo-100 text-indigo-900 border-indigo-300 dark:bg-indigo-950/80 dark:text-indigo-200 dark:border-indigo-700 shrink-0">서브</span>`
+        : '';
+      const satTagHtml = (satBadge ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-extrabold border ${satBadge.cls} shrink-0">${satBadge.label}</span>` : '') + revisitBadgeHtml + subBadgeHtml;
 
       document.getElementById('detailModalContent').innerHTML = `
         <div class="flex items-start justify-between gap-3 pb-2.5 border-b border-slate-100 dark:border-slate-800">
@@ -4960,6 +4984,31 @@
       const byPlayNo = (item.play_no !== null && item.play_no !== undefined) ? map[`pno:${item.play_no}`] : null;
       if (byPlayNo && byPlayNo.has_sub) return byPlayNo;
       return null;
+    }
+
+    function hasSubCounts(subData) {
+      if (!subData) return false;
+      const c = subData.sub_count !== null && subData.sub_count !== undefined && String(subData.sub_count).trim() !== '';
+      const t = subData.sub_total !== null && subData.sub_total !== undefined && String(subData.sub_total).trim() !== '';
+      return c || t;
+    }
+
+    function hasSubExists(item) {
+      const subData = getSubData(item);
+      if (!subData) return false;
+      if (hasSubCounts(subData)) return true;
+      const h = subData.sub_hints !== null && subData.sub_hints !== undefined && String(subData.sub_hints).trim() !== '' && Number(subData.sub_hints) > 0;
+      const p = subData.sub_playtime !== null && subData.sub_playtime !== undefined && String(subData.sub_playtime).trim() !== '';
+      return h || p;
+    }
+
+    function isRemarkOnlySub(subData) {
+      if (!subData) return false;
+      const c = subData.sub_count !== null && subData.sub_count !== undefined && String(subData.sub_count).trim() !== '';
+      const t = subData.sub_total !== null && subData.sub_total !== undefined && String(subData.sub_total).trim() !== '';
+      const h = subData.sub_hints !== null && subData.sub_hints !== undefined && String(subData.sub_hints).trim() !== '' && Number(subData.sub_hints) > 0;
+      const r = subData.sub_rmk !== null && subData.sub_rmk !== undefined && String(subData.sub_rmk).trim() !== '';
+      return !c && !t && !h && r;
     }
 
     function onSubToggle() {
