@@ -4556,19 +4556,19 @@
           </button>
           <div id="subAccordionBody" class="hidden px-3 pb-3 pt-1.5 border-t border-indigo-200/70 dark:border-indigo-800/60 space-y-2 text-xs">
             <div class="space-y-1.5">
-              <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900 flex items-center justify-between gap-2">
-                <span class="text-[10px] font-semibold text-indigo-500">서브 개수</span>
-                <span class="font-extrabold text-slate-900 dark:text-slate-100">${escapeAttr(subCountCombined)}</span>
-              </div>
               <div class="grid grid-cols-2 gap-1.5">
+                <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900">
+                  <span class="block text-[10px] font-semibold text-indigo-500">서브 개수</span>
+                  <span class="font-extrabold text-slate-900 dark:text-slate-100">${escapeAttr(subCountCombined)}</span>
+                </div>
                 <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900">
                   <span class="block text-[10px] font-semibold text-indigo-500">힌트</span>
                   <span class="font-extrabold text-slate-900 dark:text-slate-100">${escapeAttr(subHintDisplay)}</span>
                 </div>
-                <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900">
-                  <span class="block text-[10px] font-semibold text-indigo-500">시간</span>
-                  <span class="font-extrabold text-slate-900 dark:text-slate-100">${escapeAttr(subTimeDisplay)}</span>
-                </div>
+              </div>
+              <div class="bg-white/90 dark:bg-slate-900/80 rounded-lg p-2 border border-indigo-100 dark:border-indigo-900 flex items-center justify-between gap-2">
+                <span class="text-[10px] font-semibold text-indigo-500">시간</span>
+                <span class="font-extrabold text-slate-900 dark:text-slate-100">${escapeAttr(subTimeDisplay)}</span>
               </div>
             </div>
             ${(subData.sub_rmk && String(subData.sub_rmk).trim() !== '') ? `
